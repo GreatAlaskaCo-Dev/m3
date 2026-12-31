@@ -9,16 +9,16 @@ M3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. or the a
 - **Nested chats.** Chats started by another chat's agent, and forks, sit under their parent. This works across linked machines.
 - **Inbox and Projects views.** Inbox sorts chats into Needs you, Done, Already read and Working.
 - **Usage meters** in the right panel: provider limits, context window, CPU, memory and disk.
-- **M3 Glass**, a dark charcoal glass theme.
+- **M3 Glass**, a dark charcoal glass theme, and **M3 Glass Dark**, the same theme with darker backgrounds for bright monitors.
 
 ## Install
 
 You need **T3 Code 0.1.18**. M3 is built for that version, and another one may not work with it.
 
 1. Download `M3-0.1.18-windows.zip` from [Releases](../../releases) and extract it somewhere it can stay.
-2. Copy `m3-glass.json` into `%USERPROFILE%\.t3\userdata\themes` (create the folder if it is missing).
+2. Copy `m3-glass.json` and `m3-glass-dark.json` into `%USERPROFILE%\.t3\userdata\themes` (create the folder if it is missing).
 3. In T3 Code, press **Alt**, then choose **View → Use Custom Frontend…**, enter the path of the `dist` folder, and choose **Trust and Use**.
-4. Choose **M3 Glass** in **Settings → Appearance**.
+4. Choose **M3 Glass** or **M3 Glass Dark** in **Settings → Appearance**.
 
 To go back, choose **View → Restore Bundled Frontend**. Your T3 Code installation is not modified.
 

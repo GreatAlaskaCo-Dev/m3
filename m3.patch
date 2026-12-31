@@ -6593,11 +6593,11 @@ index 94835a3604..dd5fc83457 100644
    };
 diff --git a/mods/build-glass-theme.mjs b/mods/build-glass-theme.mjs
 new file mode 100644
-index 0000000000..19444a25c5
+index 0000000000..ac0394dbc6
 --- /dev/null
 +++ b/mods/build-glass-theme.mjs
-@@ -0,0 +1,92 @@
-+// Builds mods/m3-glass.json: J3's "J3 Glass" theme (jeremy-prt/j3-code, MIT) adapted to the stock
+@@ -0,0 +1,119 @@
++// Builds mods/m3-glass.json and mods/m3-glass-dark.json: J3's "J3 Glass" theme (jeremy-prt/j3-code, MIT) adapted to the stock
 +// T3 Code window on Windows. J3 patches the Mac app so the desktop shows through; this window is
 +// opaque, so the glass sits on a dark charcoal backdrop instead, and J3's warm grays turn cool.
 +// Usage: node mods/build-glass-theme.mjs <j3-verre.json>
@@ -6674,21 +6674,48 @@ index 0000000000..19444a25c5
 +  )
 +    .replace(transparent, () => backdrop)
 +    .replaceAll("j3-verre", "m3-glass") + composer;
-+NodeFS.writeFileSync(
-+  NodePath.join(import.meta.dirname, "m3-glass.json"),
-+  `${JSON.stringify(
-+    {
-+      ...theme,
-+      name: "M3 Glass",
-+      canvas: cool(theme.canvas),
-+      colors: JSON.parse(coolAll(JSON.stringify(theme.colors))),
-+      css,
-+    },
-+    null,
-+    2,
-+  )}\n`,
-+);
-+console.log(`m3-glass.json: ${css.length} characters of CSS`);
++const glass = {
++  ...theme,
++  name: "M3 Glass",
++  canvas: cool(theme.canvas),
++  colors: JSON.parse(coolAll(JSON.stringify(theme.colors))),
++  css,
++};
++
++// The same theme with darker backgrounds, for bright monitors. Text and accents stay as they are.
++const DARKER = 0.62;
++const darker = (parts) =>
++  Math.max(...parts) < 80 ? parts.map((part) => Math.round(part * DARKER)) : parts;
++const darkenAll = (text) =>
++  text
++    .replace(/#[0-9a-f]{6}\b/gi, (hex) => {
++      const parts = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
++      return `#${darker(parts)
++        .map((part) => part.toString(16).padStart(2, "0"))
++        .join("")}`;
++    })
++    .replace(
++      /rgba\((\d+), ?(\d+), ?(\d+),/g,
++      (_, ...found) => `rgba(${darker(found.slice(0, 3).map(Number)).join(",")},`,
++    )
++    .replaceAll("rgba(214,222,236,.085)", "rgba(214,222,236,.045)")
++    .replaceAll("rgba(214,222,236,.06)", "rgba(214,222,236,.03)")
++    .replace(
++      /(radial-gradient\([^,]*, rgb\([\d ]+\/ )(\d+)%/g,
++      (_, start, percent) => `${start}${Math.round(percent * DARKER)}%`,
++    );
++const glassDark = { ...JSON.parse(darkenAll(JSON.stringify(glass))), name: "M3 Glass Dark" };
++
++for (const [file, output] of [
++  ["m3-glass.json", glass],
++  ["m3-glass-dark.json", glassDark],
++]) {
++  NodeFS.writeFileSync(
++    NodePath.join(import.meta.dirname, file),
++    `${JSON.stringify(output, null, 2)}\n`,
++  );
++  console.log(`${file}: ${output.css.length} characters of CSS`);
++}
 diff --git a/mods/make-icons.mjs b/mods/make-icons.mjs
 new file mode 100644
 index 0000000000..a368cd014c
