@@ -9,7 +9,7 @@ M3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. or the a
 - **Nested chats.** Chats started by another chat's agent, and forks, sit under their parent. This works across linked machines.
 - **Inbox and Projects views.** Inbox sorts chats into Needs you, Done, Already read and Working.
 - **Usage meters** in the right panel: provider limits, context window, CPU, memory and disk.
-- **M3 Glass**, a dark blue glass theme.
+- **M3 Glass**, a dark charcoal glass theme.
 
 ## Install
 
