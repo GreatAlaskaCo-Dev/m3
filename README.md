@@ -20,7 +20,24 @@ You need **T3 Code 0.1.18**. M3 is built for that version, and another one may n
 3. In T3 Code, press **Alt**, then choose **View → Use Custom Frontend…**, enter the path of the `dist` folder, and choose **Trust and Use**.
 4. Choose **M3 Glass** or **M3 Glass Dark** in **Settings → Appearance**.
 
-To go back, choose **View → Restore Bundled Frontend**. Your T3 Code installation is not modified.
+To go back, choose **View → Restore Bundled Frontend**. These steps do not modify your T3 Code installation.
+
+## Translucent window (optional, Windows 11)
+
+This lets a blurred view of your desktop show through the M3 Glass themes. Unlike the steps above, it changes a file in your T3 Code installation, `app.asar`. The original is kept next to it.
+
+1. Quit T3 Code completely.
+2. In PowerShell, from the extracted folder, run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\translucent.ps1
+   ```
+
+3. Start T3 Code and choose an M3 Glass theme.
+
+To turn it off, quit T3 Code and run the same command with `-Undo` at the end. A T3 Code update also turns it off.
+
+Windows only shows the blur while the window is active, and only when **Settings → Personalization → Colors → Transparency effects** is on.
 
 A custom frontend can control T3 Code, so only load one you trust. You can build this one yourself instead.
 

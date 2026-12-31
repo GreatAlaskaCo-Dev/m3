@@ -6593,10 +6593,10 @@ index 94835a3604..dd5fc83457 100644
    };
 diff --git a/mods/build-glass-theme.mjs b/mods/build-glass-theme.mjs
 new file mode 100644
-index 0000000000..ac0394dbc6
+index 0000000000..ae794fce96
 --- /dev/null
 +++ b/mods/build-glass-theme.mjs
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,122 @@
 +// Builds mods/m3-glass.json and mods/m3-glass-dark.json: J3's "J3 Glass" theme (jeremy-prt/j3-code, MIT) adapted to the stock
 +// T3 Code window on Windows. J3 patches the Mac app so the desktop shows through; this window is
 +// opaque, so the glass sits on a dark charcoal backdrop instead, and J3's warm grays turn cool.
@@ -6636,6 +6636,8 @@ index 0000000000..ac0394dbc6
 +    #16181b !important;
 +  background-attachment: fixed !important;
 +}
++/* mods/m3-window.cjs sets this mark when Windows blurs the desktop behind the window. */
++html[data-m3-translucent] { background: rgba(20,22,25,.5) !important; }
 +body { background: transparent !important; }`;
 +const composer = `/* Composer: the stock layout on J3's glass */
 +[data-chat-composer-main-surface] {
@@ -6683,7 +6685,7 @@ index 0000000000..ac0394dbc6
 +};
 +
 +// The same theme with darker backgrounds, for bright monitors. Text and accents stay as they are.
-+const DARKER = 0.62;
++const DARKER = 0.81;
 +const darker = (parts) =>
 +  Math.max(...parts) < 80 ? parts.map((part) => Math.round(part * DARKER)) : parts;
 +const darkenAll = (text) =>
@@ -6698,8 +6700,9 @@ index 0000000000..ac0394dbc6
 +      /rgba\((\d+), ?(\d+), ?(\d+),/g,
 +      (_, ...found) => `rgba(${darker(found.slice(0, 3).map(Number)).join(",")},`,
 +    )
-+    .replaceAll("rgba(214,222,236,.085)", "rgba(214,222,236,.045)")
-+    .replaceAll("rgba(214,222,236,.06)", "rgba(214,222,236,.03)")
++    .replaceAll("rgba(214,222,236,.085)", "rgba(214,222,236,.065)")
++    .replaceAll("rgba(214,222,236,.06)", "rgba(214,222,236,.045)")
++    .replace(/(translucent\] \{ background: rgba\([\d,]+),\.5\)/, "$1,.6)")
 +    .replace(
 +      /(radial-gradient\([^,]*, rgb\([\d ]+\/ )(\d+)%/g,
 +      (_, start, percent) => `${start}${Math.round(percent * DARKER)}%`,
