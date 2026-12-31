@@ -7,7 +7,7 @@ function Invoke-Step([scriptblock]$Step) {
 $root = $PSScriptRoot
 $source = Join-Path $root 'source'
 if (Test-Path $source) { throw "Delete or move $source first." }
-Invoke-Step { git clone --depth 1 --branch v0.1.18 -c core.autocrlf=false https://github.com/pingdotgg/t3code.git $source }
+Invoke-Step { git clone --depth 1 --branch v0.1.18 -c core.autocrlf=false -c core.longpaths=true https://github.com/pingdotgg/t3code.git $source }
 Set-Location $source
 Invoke-Step { git apply (Join-Path $root 'm3.patch') }
 Copy-Item (Join-Path $root 'icons\*') 'apps\web\public' -Force
