@@ -1,0 +1,209 @@
+# Tries M3 on the next T3 Code version every day and keeps one issue per version with the result.
+# Until that version is out, it uses T3 Code's newest nightly build as an early warning.
+name: New T3 Code version
+
+on:
+  schedule:
+    - cron: "17 15 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "T3 Code tag to try, such as v0.1.18. Leave empty for the next version."
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: new-t3-version
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+      version: ${{ steps.find.outputs.version }}
+      released: ${{ steps.find.outputs.released }}
+      newer: ${{ steps.find.outputs.newer }}
+      node: ${{ steps.find.outputs.node }}
+      supported: ${{ steps.find.outputs.supported }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          t3=pingdotgg/t3code
+          pattern='^v[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9.]+)?$'
+          base() { sed -E 's/^v//; s/-.*$//' <<< "$1"; }
+          newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$1" ]; }
+
+          supported=$(sed -nE "s/^ *\\\$t3Version = '([0-9.]+)'.*/\1/p" install.ps1)
+          [ -n "$supported" ] || { echo "::error::No supported version in install.ps1"; exit 1; }
+          stable=$(gh api "repos/$t3/releases/latest" --jq .tag_name)
+          nightly=$(gh api "repos/$t3/releases?per_page=30" --jq '[.[] | select(.prerelease and (.draft | not)) | .tag_name | select(test("^v[0-9.]+-nightly"))][0] // ""')
+
+          if [ -n "$WANTED" ]; then tag=$WANTED
+          elif newer "$(base "$stable")" "$supported"; then tag=$stable
+          elif [ -n "$nightly" ] && newer "$(base "$nightly")" "$supported"; then tag=$nightly
+          else tag=
+          fi
+          if [ -z "$tag" ]; then
+            echo "M3 supports T3 Code $supported, and there is nothing newer." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [[ "$tag" =~ $pattern ]] || { echo "::error::Unexpected tag"; exit 1; }
+
+          version=$(base "$tag")
+          node=$(gh api "repos/$t3/contents/package.json?ref=$tag" -H 'Accept: application/vnd.github.raw' | jq -r '.engines.node // ""')
+          [[ "$node" =~ ^[0-9.^~\>\<=\ x|]*$ ]] || { echo "::error::Unexpected Node.js version"; exit 1; }
+          {
+            echo "tag=$tag"
+            echo "version=$version"
+            echo "released=$([[ "$tag" == *-* ]] && echo false || echo true)"
+            echo "newer=$(newer "$version" "$supported" && echo true || echo false)"
+            echo "node=${node:-lts/*}"
+            echo "supported=$supported"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  # Runs T3 Code's own build scripts, so this job can only read.
+  try:
+    needs: find
+    if: needs.find.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.find.outputs.tag }}
+    outputs:
+      apply: ${{ steps.apply.outcome }}
+      build: ${{ steps.build.outcome }}
+      check: ${{ steps.check.outcome }}
+      test: ${{ steps.test.outcome }}
+      conflicts: ${{ steps.apply.outputs.conflicts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ needs.find.outputs.node }}
+          package-manager-cache: false
+      - id: apply
+        name: Apply the M3 changes
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$TAG" https://github.com/pingdotgg/t3code.git "$RUNNER_TEMP/t3"
+          cd "$RUNNER_TEMP/t3"
+          if git apply --check "$GITHUB_WORKSPACE/m3.patch" 2> "$RUNNER_TEMP/apply.log"; then exit 0; fi
+          cat "$RUNNER_TEMP/apply.log"
+          mark=$(openssl rand -hex 16)
+          {
+            echo "conflicts<<$mark"
+            sed -nE 's/^error: patch failed: (.*):[0-9]+$/\1/p; s/^error: (.*): (No such file or directory|does not exist in index|already exists in working directory)$/\1/p' "$RUNNER_TEMP/apply.log" | sort -u | head -60
+            echo "$mark"
+          } >> "$GITHUB_OUTPUT"
+          exit 1
+      - id: build
+        name: Build M3
+        if: steps.apply.outcome == 'success'
+        continue-on-error: true
+        shell: pwsh
+        run: ./build.ps1 -Tag $env:TAG
+      - id: check
+        name: Check formatting, lint and types
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        working-directory: source
+        run: |
+          set -euo pipefail
+          git add --all --intent-to-add apps/web mods
+          mapfile -t files < <(git diff --name-only --diff-filter=d -- apps/web mods | grep -E '\.(ts|tsx|css|mjs|cjs)$')
+          echo "Checking ${#files[@]} files"
+          node_modules/.bin/effect-tsgo vp check "${files[@]}"
+      - id: test
+        name: Run the interface tests
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        working-directory: source/apps/web
+        run: npx -y "$(jq -r '.packageManager | sub("\\+.*$"; "")' ../../package.json)" exec vp test run --project unit
+
+  report:
+    needs: [find, try]
+    if: ${{ !cancelled() && needs.find.outputs.tag != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TAG: ${{ needs.find.outputs.tag }}
+      VERSION: ${{ needs.find.outputs.version }}
+      SUPPORTED: ${{ needs.find.outputs.supported }}
+      RELEASED: ${{ needs.find.outputs.released }}
+      NEWER: ${{ needs.find.outputs.newer }}
+      TRY: ${{ needs.try.result }}
+      APPLY: ${{ needs.try.outputs.apply }}
+      BUILD: ${{ needs.try.outputs.build }}
+      CHECK: ${{ needs.try.outputs.check }}
+      TEST: ${{ needs.try.outputs.test }}
+      CONFLICTS: ${{ needs.try.outputs.conflicts }}
+    steps:
+      - name: Write the result
+        run: |
+          set -euo pipefail
+          # Without a result there is nothing to say about M3; the failed run is the notice.
+          if [ "$TRY" != success ]; then echo "::error::The trial did not finish"; exit 1; fi
+          word() { case "$1" in success) echo "passed";; failure) echo "**failed**";; *) echo "not reached";; esac; }
+          if [ "$APPLY$BUILD$CHECK$TEST" = successsuccesssuccesssuccess ]; then result=ready; else result=work; fi
+          if [ "$RELEASED" = true ]; then about="T3 Code $VERSION is out."; else about="T3 Code $VERSION is not out yet. This used its test build \`$TAG\`."; fi
+          if [ "$result" = ready ]; then
+            verdict="M3 passed every automatic check. Before releasing it, open it in T3 Code $VERSION and look at the sidebar, the meters, the themes and the translucent window."
+          else
+            verdict="M3 needs changes before it works with this version."
+          fi
+          {
+            echo "$about $verdict"
+            echo
+            echo "| Step | Result |"
+            echo "| --- | --- |"
+            echo "| Apply the M3 changes | $(word "$APPLY") |"
+            echo "| Build | $(word "$BUILD") |"
+            echo "| Formatting, lint and types | $(word "$CHECK") |"
+            echo "| Interface tests | $(word "$TEST") |"
+            if [ -n "$CONFLICTS" ]; then
+              printf '\nT3 Code changed the same parts of these files:\n\n```\n%s\n```\n' "$CONFLICTS"
+            fi
+            printf '\n[Full log](%s). M3 currently supports T3 Code %s.\n' "$RUN" "$SUPPORTED"
+            printf '\n<!-- m3: released=%s result=%s -->\n' "$RELEASED" "$result"
+          } > body.md
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$NEWER" != true ]; then exit 0; fi
+
+          title="Update M3 for T3 Code $VERSION"
+          found=$(gh issue list --state all --author 'app/github-actions' --limit 200 --json number,title,state,body \
+            | jq -c --arg title "$title" '[.[] | select(.title == $title)][0] // empty')
+          if [ -z "$found" ]; then
+            gh issue create --title "$title" --body-file body.md --assignee "$OWNER"
+            exit 0
+          fi
+          number=$(jq -r .number <<< "$found")
+          before=$(jq -r .body <<< "$found" | grep -o '<!-- m3: .* -->' || true)
+          after=$(grep -o '<!-- m3: .* -->' body.md)
+          if [ "$(jq -r .state <<< "$found")" != OPEN ]; then echo "Issue $number is closed"; exit 0; fi
+          gh issue edit "$number" --body-file body.md
+          # Editing an issue sends no notification, so comment when something changed.
+          if [ "$before" != "$after" ]; then
+            if [[ "$before" == *released=false* && "$after" == *released=true* ]]; then news="T3 Code $VERSION is out now."
+            else news="The result changed."; fi
+            gh issue comment "$number" --body "$news $verdict"
+          fi
