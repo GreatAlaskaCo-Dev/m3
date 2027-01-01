@@ -190,8 +190,9 @@ jobs:
           if [ "$NEWER" != true ]; then exit 0; fi
 
           title="Update M3 for T3 Code $VERSION"
-          found=$(gh issue list --state all --author 'app/github-actions' --limit 200 --json number,title,state,body \
-            | jq -c --arg title "$title" '[.[] | select(.title == $title)][0] // empty')
+          # Not `gh issue list --author`: that searches, and search misses issues made moments ago.
+          found=$(gh api "repos/$GH_REPO/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100" \
+            | jq -c --arg title "$title" '[.[] | select(.title == $title and .pull_request == null)] | sort_by(.number)[0] // empty')
           if [ -z "$found" ]; then
             gh issue create --title "$title" --body-file body.md --assignee "$OWNER"
             exit 0
@@ -199,7 +200,7 @@ jobs:
           number=$(jq -r .number <<< "$found")
           before=$(jq -r .body <<< "$found" | grep -o '<!-- m3: .* -->' || true)
           after=$(grep -o '<!-- m3: .* -->' body.md)
-          if [ "$(jq -r .state <<< "$found")" != OPEN ]; then echo "Issue $number is closed"; exit 0; fi
+          if [ "$(jq -r .state <<< "$found")" != open ]; then echo "Issue $number is closed"; exit 0; fi
           gh issue edit "$number" --body-file body.md
           # Editing an issue sends no notification, so comment when something changed.
           if [ "$before" != "$after" ]; then
