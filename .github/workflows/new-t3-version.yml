@@ -46,11 +46,14 @@ jobs:
           supported=$(sed -nE "s/^ *\\\$t3Version = '([0-9.]+)'.*/\1/p" install.ps1)
           [ -n "$supported" ] || { echo "::error::No supported version in install.ps1"; exit 1; }
           stable=$(gh api "repos/$t3/releases/latest" --jq .tag_name)
-          nightly=$(gh api "repos/$t3/releases?per_page=30" --jq '[.[] | select(.prerelease and (.draft | not)) | .tag_name | select(test("^v[0-9.]+-nightly"))][0] // ""')
+          # The releases list can come back empty, so read the nightlies from the tags. There are always some.
+          nightly=$(git ls-remote --tags --refs "https://github.com/$t3.git" 'v*-nightly.*' | sed 's#.*refs/tags/##' | grep -E "$pattern" | sort -V | tail -1)
+          [ -n "$nightly" ] || { echo "::error::Found no T3 Code nightly"; exit 1; }
+          echo "Supported $supported, newest release $stable, newest nightly $nightly"
 
           if [ -n "$WANTED" ]; then tag=$WANTED
           elif newer "$(base "$stable")" "$supported"; then tag=$stable
-          elif [ -n "$nightly" ] && newer "$(base "$nightly")" "$supported"; then tag=$nightly
+          elif newer "$(base "$nightly")" "$supported"; then tag=$nightly
           else tag=
           fi
           if [ -z "$tag" ]; then
