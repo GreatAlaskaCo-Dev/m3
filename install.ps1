@@ -15,7 +15,7 @@ function Install-M3 {
   )
   $ErrorActionPreference = 'Stop'
   $ProgressPreference = 'SilentlyContinue' # the progress bar makes downloads many times slower
-  $release = 'v0.1.18-m3.5'
+  $release = 'v0.1.18-m3.6'
   $t3Version = '0.1.18'
   $download = "https://github.com/GreatAlaskaCo-Dev/m3/releases/download/$release/M3-$t3Version-windows.zip"
   $themeNames = 'm3-glass.json', 'm3-glass-dark.json'
