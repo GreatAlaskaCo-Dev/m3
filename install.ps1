@@ -93,7 +93,7 @@ function Install-M3 {
       Remove-Item -LiteralPath (Join-Path $themes $name) -Force -ErrorAction SilentlyContinue
     }
     if (Test-M3Frontend $dist) { Remove-Item -LiteralPath $dist -Recurse -Force }
-    foreach ($name in $themeNames + 'translucent.ps1', 'm3-window.cjs', 'README.md', 'LICENSE', 'version.txt', 'window.txt') {
+    foreach ($name in $themeNames + 'install.ps1', 'translucent.ps1', 'm3-window.cjs', 'README.md', 'LICENSE', 'version.txt', 'window.txt') {
       Remove-Item -LiteralPath (Join-Path $Folder $name) -Force -ErrorAction SilentlyContinue
     }
     # Anything else in the folder is not from M3, so it stays.

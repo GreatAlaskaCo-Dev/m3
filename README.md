@@ -8,7 +8,7 @@ M3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. or the a
 
 ## Install
 
-You need Windows and **T3 Code 0.1.18**. Run this in PowerShell:
+You need Windows and **T3 Code 0.1.18**. Open PowerShell from the Start menu and paste this. Windows security may block it in the Run box (Win + R):
 
 ```powershell
 irm https://github.com/GreatAlaskaCo-Dev/m3/releases/latest/download/install.ps1 | iex
