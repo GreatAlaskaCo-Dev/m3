@@ -1,5 +1,6 @@
 # Tries M3 on the next T3 Code version every day and keeps one issue per version with the result.
 # Until that version is out, it uses T3 Code's newest nightly build as an early warning.
+# An update in progress lives on a branch named after the version, such as 0.1.19, and is tried instead of main.
 name: New T3 Code version
 
 on:
@@ -27,6 +28,7 @@ jobs:
       released: ${{ steps.find.outputs.released }}
       newer: ${{ steps.find.outputs.newer }}
       node: ${{ steps.find.outputs.node }}
+      ref: ${{ steps.find.outputs.ref }}
       supported: ${{ steps.find.outputs.supported }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,8 +67,10 @@ jobs:
           version=$(base "$tag")
           node=$(gh api "repos/$t3/contents/package.json?ref=$tag" -H 'Accept: application/vnd.github.raw' | jq -r '.engines.node // ""')
           [[ "$node" =~ ^[0-9.^~\>\<=\ x|]*$ ]] || { echo "::error::Unexpected Node.js version"; exit 1; }
+          branch=$(git ls-remote --heads "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "refs/heads/$version")
           {
             echo "tag=$tag"
+            echo "ref=$([ -n "$branch" ] && echo "refs/heads/$version" || echo "$GITHUB_SHA")"
             echo "version=$version"
             echo "released=$([[ "$tag" == *-* ]] && echo false || echo true)"
             echo "newer=$(newer "$version" "$supported" && echo true || echo false)"
@@ -93,6 +97,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.find.outputs.ref }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -152,6 +157,7 @@ jobs:
       TAG: ${{ needs.find.outputs.tag }}
       VERSION: ${{ needs.find.outputs.version }}
       SUPPORTED: ${{ needs.find.outputs.supported }}
+      REF: ${{ needs.find.outputs.ref }}
       RELEASED: ${{ needs.find.outputs.released }}
       NEWER: ${{ needs.find.outputs.newer }}
       TRY: ${{ needs.try.result }}
@@ -176,6 +182,7 @@ jobs:
           fi
           {
             echo "$about $verdict"
+            if [[ "$REF" == refs/heads/* ]]; then printf '\nThis tried the update on the `%s` branch.\n' "${REF#refs/heads/}"; fi
             echo
             echo "| Step | Result |"
             echo "| --- | --- |"
