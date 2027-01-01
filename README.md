@@ -4,49 +4,64 @@ An **unofficial** interface for the T3 Code desktop app on Windows. It is essent
 
 M3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. or the author of J3 Code.
 
+![M3 with nested chats in the sidebar and usage meters on the right](screenshot.jpg)
+
+## Install
+
+You need Windows and **T3 Code 0.1.18**. Run this in PowerShell:
+
+```powershell
+irm https://github.com/GreatAlaskaCo-Dev/m3/releases/latest/download/install.ps1 | iex
+```
+
+It checks your T3 Code version, downloads M3, adds the themes, and asks whether you want a translucent window. If T3 Code is open, it waits for you to quit it. The first time, it also shows you how to choose M3 inside T3 Code.
+
+Run the same command again to **update** or **repair** M3.
+
+It runs a script from this repository, and a custom interface can control T3 Code, so only install it if you trust it. You can read [install.ps1](install.ps1) first, or [build M3 yourself](#build-it-yourself).
+
 ## What it adds
 
 - **Nested chats.** Chats started by another chat's agent, and forks, sit under their parent. This works across linked machines.
 - **Inbox and Projects views.** Inbox sorts chats into Needs you, Done, Already read and Working.
 - **Usage meters** in the right panel: provider limits, context window, CPU, memory and disk.
-- **M3 Glass**, a dark charcoal glass theme, and **M3 Glass Dark**, the same theme with darker backgrounds for bright monitors.
+- **M3 Glass**, a dark charcoal glass theme, and **M3 Glass Dark**, a darker one for bright monitors.
+- **A translucent window** (optional, Windows 11 22H2 or later), with a blurred view of your desktop behind the M3 Glass themes.
 
-## Install
+## Good to know
 
-You need **T3 Code 0.1.18**. M3 is built for that version, and another one may not work with it.
+- **T3 Code updates.** Each M3 release is made for one T3 Code version. After T3 Code updates, run the install command again. If there is no M3 for the new version yet, it says so and changes nothing. Until there is one, choose **View → Restore Bundled Frontend** in T3 Code.
+- **The translucent window changes one T3 Code file**, `app.asar`. The original is kept next to it. Everything else in M3 leaves T3 Code's own files alone.
+- **The blur shows only while the window is active.** Windows draws it solid otherwise, and also when **Settings → Personalization → Colors → Transparency effects** is off. If the Start menu is solid too, the problem is in Windows, and restarting the PC may fix it.
+
+To change your answer about the window, use `-Translucent` or `-Solid`:
+
+```powershell
+& ([scriptblock]::Create((irm https://github.com/GreatAlaskaCo-Dev/m3/releases/latest/download/install.ps1))) -Solid
+```
+
+## Uninstall
+
+In T3 Code, press **Alt**, choose **View → Restore Bundled Frontend**, and pick another theme in **Settings → Appearance**. Then run:
+
+```powershell
+& ([scriptblock]::Create((irm https://github.com/GreatAlaskaCo-Dev/m3/releases/latest/download/install.ps1))) -Uninstall
+```
+
+## Install by hand
 
 1. Download `M3-0.1.18-windows.zip` from [Releases](../../releases) and extract it somewhere it can stay.
 2. Copy `m3-glass.json` and `m3-glass-dark.json` into `%USERPROFILE%\.t3\userdata\themes` (create the folder if it is missing).
-3. In T3 Code, press **Alt**, then choose **View → Use Custom Frontend…**, enter the path of the `dist` folder, and choose **Trust and Use**.
-4. Choose **M3 Glass** or **M3 Glass Dark** in **Settings → Appearance**.
-
-To go back, choose **View → Restore Bundled Frontend**. These steps do not modify your T3 Code installation.
-
-## Translucent window (optional, Windows 11)
-
-This lets a blurred view of your desktop show through the M3 Glass themes. Unlike the steps above, it changes a file in your T3 Code installation, `app.asar`. The original is kept next to it.
-
-1. Quit T3 Code completely.
-2. In PowerShell, from the extracted folder, run:
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\translucent.ps1
-   ```
-
-3. Start T3 Code and choose an M3 Glass theme.
-
-To turn it off, quit T3 Code and run the same command with `-Undo` at the end. A T3 Code update also turns it off.
-
-Windows only shows the blur while the window is active, and only when **Settings → Personalization → Colors → Transparency effects** is on.
-
-A custom frontend can control T3 Code, so only load one you trust. You can build this one yourself instead.
+3. In T3 Code, press **Alt**, choose **View → Use Custom Frontend…**, enter the path of the `dist` folder, and choose **Trust and Use**.
+4. Choose a theme in **Settings → Appearance**.
+5. For the translucent window, quit T3 Code and run `powershell -ExecutionPolicy Bypass -File .\translucent.ps1` in the extracted folder. Add `-Undo` to turn it off.
 
 ## Build it yourself
 
-You need Git and Node.js. In PowerShell, from this folder:
+You need Git and Node.js. In PowerShell, from a copy of this repository:
 
 ```powershell
-./build.ps1
+powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
 It downloads the T3 Code 0.1.18 source, applies `m3.patch`, and builds `source\apps\web\dist`.
