@@ -1,5 +1,5 @@
 # Builds M3 from the T3 Code source. M3 is made for the default version; another may not build.
-param([string]$Tag = 'v0.1.18')
+param([string]$Tag = 'v0.1.19-nightly.20261231.7098')
 $ErrorActionPreference = 'Stop'
 function Invoke-Step([scriptblock]$Step) {
   & $Step

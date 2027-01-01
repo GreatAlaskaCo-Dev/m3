@@ -1,5 +1,5 @@
 diff --git a/apps/web/index.html b/apps/web/index.html
-index 1a4a0e5f78..30b4191b8a 100644
+index fbf05f4c3d..4902288d2d 100644
 --- a/apps/web/index.html
 +++ b/apps/web/index.html
 @@ -735,13 +735,13 @@
@@ -34,10 +34,10 @@ index 26d1c2e0d3..ed8f827b76 100644
    "scope": "/",
    "display": "standalone",
 diff --git a/apps/web/src/branding.ts b/apps/web/src/branding.ts
-index 2857c743ab..eedbdb8654 100644
+index cc5fbedf23..8d298eb259 100644
 --- a/apps/web/src/branding.ts
 +++ b/apps/web/src/branding.ts
-@@ -19,16 +19,18 @@ const hostedAppChannel = import.meta.env.VITE_HOSTED_APP_CHANNEL?.trim().toLower
+@@ -20,16 +20,18 @@ const hostedAppChannel = import.meta.env.VITE_HOSTED_APP_CHANNEL?.trim().toLower
  export const HOSTED_APP_CHANNEL =
    hostedAppChannel === "latest" || hostedAppChannel === "nightly" ? hostedAppChannel : null;
  export const HOSTED_APP_CHANNEL_LABEL = resolveHostedAppChannelLabel(HOSTED_APP_CHANNEL);
@@ -58,8 +58,8 @@ index 2857c743ab..eedbdb8654 100644
 +  stageLabel: APP_STAGE_LABEL,
 +});
  export const APP_VERSION = import.meta.env.APP_VERSION || "0.0.0";
- export const DESKTOP_DOWNLOAD_URL = "https://t3.codes/download";
- // Redirects to the App Store or Google Play to match the phone that opens it.
+ // PR previews can't mark themselves in APP_VERSION without breaking the version-skew check against the server.
+ export const RELEASE_CHANNEL =
 diff --git a/apps/web/src/components/Icons.tsx b/apps/web/src/components/Icons.tsx
 index 5a36540210..56d34584d1 100644
 --- a/apps/web/src/components/Icons.tsx
@@ -85,7 +85,7 @@ index 5a36540210..56d34584d1 100644
    <FilledGlyphIcon
      shape={<circle cx="12" cy="13" r="8" />}
 diff --git a/apps/web/src/components/ProjectFavicon.tsx b/apps/web/src/components/ProjectFavicon.tsx
-index dd80b5277e..c48bc2bdf3 100644
+index b80ddae34d..40b7f4e8f1 100644
 --- a/apps/web/src/components/ProjectFavicon.tsx
 +++ b/apps/web/src/components/ProjectFavicon.tsx
 @@ -4,8 +4,8 @@ import {
@@ -202,7 +202,7 @@ index b073caa023..6263eeb31b 100644
            textRendering="geometricPrecision"
          >
 diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/components/Sidebar.browser.test.tsx
-index 32047c8803..7e7ea45f9c 100644
+index a6ec4d38ea..0e2fe2655e 100644
 --- a/apps/web/src/components/Sidebar.browser.test.tsx
 +++ b/apps/web/src/components/Sidebar.browser.test.tsx
 @@ -11,6 +11,7 @@ import {
@@ -220,8 +220,18 @@ index 32047c8803..7e7ea45f9c 100644
 +  useServerConfigs,
  } from "../state/entities";
  import { projectFaviconUrlAtom } from "../state/assets";
- import { useEnvironmentIdentities } from "../state/environments";
-@@ -1140,6 +1142,19 @@ function overflowingParts(card: HTMLElement) {
+ import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
+@@ -928,6 +930,9 @@ describe("sidebar thread click", () => {
+ describe("sidebar rename", () => {
+   it("keeps the row while it is renamed, and ends the rename when the row leaves", async () => {
+     using stack = new DisposableStack();
++    // J3: the Working shelf starts open.
++    window.localStorage.setItem("t3code:sidebar:working-expanded", "false");
++    stack.defer(() => window.localStorage.removeItem("t3code:sidebar:working-expanded"));
+     const previousSettings = getClientSettings();
+     stack.defer(() => __setClientSettingsForTests(previousSettings));
+     __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+@@ -1213,6 +1218,19 @@ function overflowingParts(card: HTMLElement) {
    });
  }
  
@@ -241,7 +251,7 @@ index 32047c8803..7e7ea45f9c 100644
  describe("sidebar thread card layout", () => {
    const states = ["plain", "long", "linked", "working", "pinned"] as const;
    const RUNNING_TERMINALS = ["term-1"];
-@@ -1325,6 +1340,7 @@ describe("sidebar thread card layout", () => {
+@@ -1398,6 +1416,7 @@ describe("sidebar thread card layout", () => {
        environments: 2,
      },
    ])("$name: every card fits the height it reserves", async (row) => {
@@ -249,7 +259,7 @@ index 32047c8803..7e7ea45f9c 100644
      const { layout, heights } = row;
      const environments = "environments" in row ? row.environments : 1;
      const scale = ("fontSize" in row ? row.fontSize : 16) / 16;
-@@ -1528,6 +1544,7 @@ describe("sidebar thread card layout", () => {
+@@ -1601,6 +1620,7 @@ describe("sidebar thread card layout", () => {
    });
  
    it("shows the running subagents badge on a Working thread with no pending background tasks", async () => {
@@ -257,7 +267,7 @@ index 32047c8803..7e7ea45f9c 100644
      await using _viewport = await useDesktopViewport();
      using stack = new DisposableStack();
      const previousSettings = getClientSettings();
-@@ -1695,6 +1712,96 @@ describe("sidebar thread group collapse", () => {
+@@ -1782,6 +1802,96 @@ describe("sidebar thread group collapse", () => {
    });
  });
  
@@ -354,7 +364,7 @@ index 32047c8803..7e7ea45f9c 100644
  describe("sidebar thread group rows", () => {
    // regression: #62559 grouped rows drew the project icon after the layout hid it
    it("hides the project icon on a grouped row when the layout hides it", async () => {
-@@ -1804,3 +1911,83 @@ describe("sidebar thread project name", () => {
+@@ -1891,3 +2001,83 @@ describe("sidebar thread project name", () => {
        .toBeInTheDocument();
    });
  });
@@ -439,10 +449,10 @@ index 32047c8803..7e7ea45f9c 100644
 +  });
 +});
 diff --git a/apps/web/src/components/Sidebar.logic.ts b/apps/web/src/components/Sidebar.logic.ts
-index f50ab05194..1f90e694f9 100644
+index 181fbf486d..1746aab2b2 100644
 --- a/apps/web/src/components/Sidebar.logic.ts
 +++ b/apps/web/src/components/Sidebar.logic.ts
-@@ -1229,6 +1229,7 @@ export function pullRequestMatchesSearchQuery(
+@@ -1236,6 +1236,7 @@ export function pullRequestMatchesSearchQuery(
  }
  
  export const ADD_PROJECT_SCOPE_ITEM_VALUE = "add-project";
@@ -451,20 +461,22 @@ index f50ab05194..1f90e694f9 100644
  interface SidebarProjectScopeMenuState {
    readonly open: boolean;
 diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
-index 51e109708f..0b87ea524f 100644
+index b34e1be0a5..dc6e3c9dca 100644
 --- a/apps/web/src/components/Sidebar.tsx
 +++ b/apps/web/src/components/Sidebar.tsx
-@@ -1,3 +1,6 @@
+@@ -1,5 +1,8 @@
+ import { isEditableFocused } from "../lib/editableFocus";
+ import { isScopedSelectAllEvent } from "../lib/selectAll";
 +import { useHideEmptyProjects } from "~/hooks/useHideEmptyProjects";
 +import { SidebarSubchatHeading } from "./sidebar/SidebarSubchatHeading";
 +import { useSubchatLinks, useSubchatTree } from "./sidebar/useSubchatTree";
  import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
  import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
  import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
-@@ -52,6 +55,10 @@ import {
-   THREAD_LIST_SETTLED_INITIAL_COUNT,
+@@ -55,6 +58,10 @@ import {
    THREAD_LIST_SETTLED_PAGE_COUNT,
  } from "@t3tools/client-runtime/state/thread-list";
+ import { availableSelectedKeys } from "@t3tools/client-runtime/state/thread-selection";
 +import {
 +  hasUnseenCompletion,
 +  resolveThreadListRowStatus,
@@ -472,7 +484,15 @@ index 51e109708f..0b87ea524f 100644
  import { activeSortKeys, sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
  import {
    pinnedThreadsByGroup,
-@@ -81,7 +88,7 @@ import {
+@@ -76,7 +83,6 @@ import {
+   threadRuntimeCanArchive,
+   type EnvironmentThreadShell,
+ } from "@t3tools/client-runtime/state/models";
+-import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
+ import {
+   parseScopedThreadKey,
+   scopeProjectRef,
+@@ -85,7 +91,7 @@ import {
  } from "@t3tools/client-runtime/environment";
  import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
  
@@ -481,15 +501,7 @@ index 51e109708f..0b87ea524f 100644
  import {
    memo,
    useEffect,
-@@ -232,6 +239,7 @@ import {
-   useSnoozeWakeClock,
-   threadShortcutContext,
-   useThreadJumpHintsVisible,
-+  resolveThreadLastVisitedAt,
-   type SidebarListItem,
-   type SidebarSection,
- } from "./Sidebar.logic";
-@@ -252,13 +260,28 @@ import {
+@@ -257,13 +263,28 @@ import {
    type SidebarRouteReveal,
    useActiveRowReveal,
  } from "./sidebar/routeReveal";
@@ -519,7 +531,7 @@ index 51e109708f..0b87ea524f 100644
  import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
  import {
    joinableGroups,
-@@ -444,6 +467,8 @@ interface SidebarThreadPartitionInput {
+@@ -455,6 +476,8 @@ interface SidebarThreadPartitionInput {
    readonly scopedProjectKeys: ReadonlySet<string> | null;
    /** Tasks linked environments run for a listed thread; they show under it. */
    readonly delegatedUnderParent: ReadonlySet<string>;
@@ -528,7 +540,7 @@ index 51e109708f..0b87ea524f 100644
    readonly serverConfigs: ReadonlySet<EnvironmentId>;
    readonly connectedEnvironmentIds: readonly EnvironmentId[];
    readonly optimisticDrop: SidebarOptimisticDrop | null;
-@@ -522,6 +547,10 @@ function resolveDraggedSettledOrder(
+@@ -540,6 +563,10 @@ function resolveDraggedSettledOrder(
    ]).map(threadShellKey);
  }
  
@@ -539,7 +551,7 @@ index 51e109708f..0b87ea524f 100644
  function routeThreadOnly(
    threads: readonly EnvironmentThreadShell[],
    routeThreadKey: string | null,
-@@ -531,6 +560,50 @@ function routeThreadOnly(
+@@ -549,6 +576,50 @@ function routeThreadOnly(
    return routeThread === undefined ? EMPTY_THREADS : [routeThread];
  }
  
@@ -590,23 +602,23 @@ index 51e109708f..0b87ea524f 100644
  // Separate hooks cache maps independently of later Sidebar hooks and preserve dnd-kit inputs.
  function useSidebarThreads(input: {
    readonly projectScopeKey: string | null;
-@@ -540,6 +613,7 @@ function useSidebarThreads(input: {
-   readonly optimisticDrop: SidebarOptimisticDrop | null;
+@@ -559,6 +630,7 @@ function useSidebarThreads(input: {
+   readonly renamingRow: SidebarRenamingRow | null;
    readonly threads: readonly EnvironmentThreadShell[];
    readonly delegatedUnderParent: ReadonlySet<string>;
 +  readonly families: ReadonlyMap<string, string>;
    readonly routeRowThreadKey: string | null;
    readonly departingThreadKey: string | null;
    // Set in boring mode: the project groups to fold active threads into, in order.
-@@ -555,6 +629,7 @@ function useSidebarThreads(input: {
-     optimisticDrop,
+@@ -575,6 +647,7 @@ function useSidebarThreads(input: {
+     renamingRow,
      threads,
      delegatedUnderParent,
 +    families,
      routeRowThreadKey,
      departingThreadKey,
      folderGroups,
-@@ -582,7 +657,7 @@ function useSidebarThreads(input: {
+@@ -602,7 +675,7 @@ function useSidebarThreads(input: {
    );
    const [workingShelfExpanded, setWorkingShelfExpanded] = useLocalStorage(
      WORKING_SHELF_EXPANDED_KEY,
@@ -615,7 +627,7 @@ index 51e109708f..0b87ea524f 100644
      Schema.Boolean,
    );
    // Shared with the old per-project sidebar, so folders keep their open state.
-@@ -605,6 +680,7 @@ function useSidebarThreads(input: {
+@@ -625,6 +698,7 @@ function useSidebarThreads(input: {
      threads,
      scopedProjectKeys,
      delegatedUnderParent,
@@ -623,7 +635,7 @@ index 51e109708f..0b87ea524f 100644
      serverConfigs,
      connectedEnvironmentIds,
      optimisticDrop,
-@@ -613,8 +689,26 @@ function useSidebarThreads(input: {
+@@ -634,8 +708,26 @@ function useSidebarThreads(input: {
      clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
    });
  
@@ -652,7 +664,7 @@ index 51e109708f..0b87ea524f 100644
    // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
    const olderSettledShelf = useOlderSettledShelf({
      scopes: resolveOlderSettledScopes({
-@@ -656,7 +750,10 @@ function useSidebarThreads(input: {
+@@ -677,7 +769,10 @@ function useSidebarThreads(input: {
              projectExpandedById,
              sidebarFolderExpansionKeys(folder.group),
            );
@@ -664,7 +676,7 @@ index 51e109708f..0b87ea524f 100644
            // A closed folder previews nothing; either way the open thread stays listed.
            const previewCount = collapsed ? 0 : PROJECT_FOLDER_PREVIEW_COUNT;
            const tail = folder.threads.slice(previewCount);
-@@ -696,6 +793,12 @@ function useSidebarThreads(input: {
+@@ -717,6 +812,12 @@ function useSidebarThreads(input: {
    }
    return {
      ...partition,
@@ -677,7 +689,7 @@ index 51e109708f..0b87ea524f 100644
      workingShelfEnabled,
      threads,
      searchableThreads:
-@@ -738,7 +841,7 @@ function useSidebarThreads(input: {
+@@ -759,7 +860,7 @@ function useSidebarThreads(input: {
      renderedSettledThreads,
      visibleSnoozedThreads,
      visibleWorkingThreads,
@@ -686,15 +698,15 @@ index 51e109708f..0b87ea524f 100644
      threadByKey: new Map(orderedThreads.map((thread) => [threadShellKey(thread), thread] as const)),
      settledThreadKeys: new Set(settledThreads.map(threadShellKey)),
      snoozedThreadKeys: new Set(snoozedThreads.map(threadShellKey)),
-@@ -753,6 +856,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
+@@ -774,6 +875,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
      threads,
      scopedProjectKeys,
      delegatedUnderParent,
 +    families,
      serverConfigs,
      optimisticDrop,
-     workingShelfEnabled,
-@@ -768,7 +872,8 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
+     renamingRow,
+@@ -790,7 +892,8 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
      delegatedUnderParent,
      workingShelfEnabled,
      sortActiveBySend,
@@ -703,16 +715,16 @@ index 51e109708f..0b87ea524f 100644
 +      !families.has(threadShellKey(thread)) && inboxObservation.isWorking(thread),
      inboxReturnAt: inboxObservation.returnedAt,
      sortSettled,
-     overrideThread:
-@@ -1105,6 +1210,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+     heldRow: renamingRow,
+@@ -1128,6 +1231,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    const manualProjectOrder = useClientSettings(
      (settings) => settings.sidebarProjectSortOrder === "manual",
    );
 +  const [hideEmptyProjects] = useHideEmptyProjects();
    const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
-   const groupTintEnabled = useClientSettings((settings) => settings.sidebarThreadGroupTint);
    const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
-@@ -1475,10 +1581,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+   const newThreadContext = useHandleNewThread();
+@@ -1498,10 +1602,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      },
    );
  
@@ -729,15 +741,15 @@ index 51e109708f..0b87ea524f 100644
      workingThreads,
      snoozedThreads,
      settledThreads,
-@@ -1520,6 +1632,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
-     optimisticDrop,
+@@ -1545,6 +1655,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+       renamingThreadKey === null ? null : { key: renamingThreadKey, section: renamingSection },
      threads: listedThreads,
      delegatedUnderParent,
 +    families: subchats.families,
      routeRowThreadKey,
      departingThreadKey,
      folderGroups: boringSidebarEnabled
-@@ -1529,24 +1642,45 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1554,24 +1665,45 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
          : scopedProjectGroups
        : null,
      keepEmptyFolders: (group) =>
@@ -795,10 +807,10 @@ index 51e109708f..0b87ea524f 100644
 +    flatKeys,
 +  );
 +  const { orderedThreadKeys } = tree;
-   const pinnedByGroup = pinnedThreadsByGroup(threads);
-   const groupPinTargets = (outline: Parameters<typeof SidebarThreadGroup>[0]["outline"]) =>
-     threadGroupPinTargets(
-@@ -2521,13 +2655,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+   // An archived, deleted or filtered row takes its editor along without a blur. End the rename, or
+   // the editor would take focus when the row returns.
+   if (renamingThreadKey !== null && !orderedThreadKeys.includes(renamingThreadKey)) {
+@@ -2587,13 +2719,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
        list: readonly EnvironmentThreadShell[],
        section: SidebarSection,
      ): SidebarListItem[] =>
@@ -818,7 +830,7 @@ index 51e109708f..0b87ea524f 100644
              ? [
                  {
                    kind: "group" as const,
-@@ -2589,8 +2725,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -2655,8 +2789,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
          : item.section +
            ":" +
            item.key +
@@ -829,7 +841,7 @@ index 51e109708f..0b87ea524f 100644
              : item.kind === "group" && item.collapsed
                ? ":collapsed"
                : ""),
-@@ -2633,6 +2769,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -2710,6 +2844,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      snoozedShelfExpanded,
      settledShelfExpanded,
      showEmptyState,
@@ -837,7 +849,7 @@ index 51e109708f..0b87ea524f 100644
    ].join(":");
    const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
-@@ -3381,6 +3518,54 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3453,6 +3588,54 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      },
    );
  
@@ -892,7 +904,7 @@ index 51e109708f..0b87ea524f 100644
    const handleThreadContextMenu = useStableCallback(
      (
        threadRef: ScopedThreadRef,
-@@ -3597,31 +3782,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3681,31 +3864,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
              copyThreadIdToClipboard(thread.id, { threadId: thread.id });
              return;
            case "archive": {
@@ -925,7 +937,7 @@ index 51e109708f..0b87ea524f 100644
              return;
            }
            case "delete": {
-@@ -3744,13 +3905,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3830,13 +3989,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      scopeGroups.length,
      projectGroups.length,
    );
@@ -942,7 +954,7 @@ index 51e109708f..0b87ea524f 100644
              ? []
              : scopedProjectGroups,
        viewed,
-@@ -3777,6 +3940,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3863,6 +4024,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      openCommandPalette({ open: "new-thread-in" });
    };
  
@@ -963,7 +975,7 @@ index 51e109708f..0b87ea524f 100644
    const newThreadShortcutLabel =
      shortcutLabelForCommand(keybindings, "chat.new") ??
      (canReuseCurrentProject ? shortcutLabelForCommand(keybindings, "chat.newLocal") : undefined);
-@@ -3830,13 +4007,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3916,13 +4091,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                    onToggleProjectScopeKey={toggleProjectScopeKey}
                    onOpenProjectSettings={openProjectSettings}
                    onOpenAddProject={openAddProjectCommandPalette}
@@ -981,7 +993,7 @@ index 51e109708f..0b87ea524f 100644
                searchInputRef={threadSearchInputRef}
                searchQuery={threadSearchQuery}
                onSearchQueryChange={changeThreadSearch}
-@@ -3847,34 +4027,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3933,34 +4111,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                searchHighlight={searchHighlight}
                onClearSearch={clearThreadSearch}
              />
@@ -1017,7 +1029,7 @@ index 51e109708f..0b87ea524f 100644
            </SidebarGroup>
          }
        >
-@@ -4070,18 +4223,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -4163,18 +4314,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                        const isCard =
                          section === "active" || section === "pinned" || section === "working";
                        const outline = outlines.get(threadKey);
@@ -1046,12 +1058,12 @@ index 51e109708f..0b87ea524f 100644
 +                          branch={tree.rows.get(threadKey)}
 +                          toggleBranch={tree.toggle}
                            sortableId={threadKey}
-                           contextDrag={isContextDrag}
+                           contextDrag={rowsAtRest}
                            sortableDisabled={
-@@ -4105,9 +4261,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
-                           groupTint={
-                             groupTintEnabled ? groupIconColor(outline?.group.icon) : undefined
+@@ -4195,9 +4349,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+                               : null
                            }
+                           activeGroup={outline?.active}
 +                          couleurMachine={couleursMachines.get(thread.environmentId)}
 +                          nomMachineVisible={nomsMachines && autresMachines.length > 0}
 +                          machineLocale={machineLocale}
@@ -1062,7 +1074,7 @@ index 51e109708f..0b87ea524f 100644
                              outline?.id ??
                              folderRow ??
                              (section === "working" || section === "snoozed" || section === "settled"
-@@ -4178,6 +4338,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -4268,6 +4426,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                            onSettle={attemptSettleStable}
                            onActionSweepStart={startActionSweep}
                            onUnsettle={attemptUnsettle}
@@ -1070,7 +1082,7 @@ index 51e109708f..0b87ea524f 100644
                            onSnooze={attemptSnooze}
                            onUnsnooze={attemptUnsnooze}
                            onUnpin={attemptUnpin}
-@@ -4205,10 +4366,66 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -4295,10 +4454,66 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                          onFileDropDraft={handleFileDrop}
                        />,
                      ];
@@ -1137,7 +1149,7 @@ index 51e109708f..0b87ea524f 100644
                          const pinTargets = groupPinTargets(outline);
                          items.push(
                            <SidebarThreadGroup
-@@ -4293,7 +4510,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -4382,7 +4597,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                        if (item.kind === "thread") {
                          // Folders draw active rows in their own place below.
                          if (projectFolders !== null && item.section === "active") continue;
@@ -1147,7 +1159,7 @@ index 51e109708f..0b87ea524f 100644
                            items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
                          continue;
                        }
-@@ -4307,16 +4525,29 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -4396,16 +4612,29 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                group={folder.group}
                                collapsed={folder.collapsed}
                                hiddenThreads={folder.hiddenThreads}
@@ -1180,7 +1192,7 @@ index 51e109708f..0b87ea524f 100644
                            }
                            if (showMore || folder.canShowLess) {
                              items.push(
-@@ -4355,6 +4586,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -4444,6 +4673,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                        }
                        switch (item.marker) {
                          case "pinned-header":
@@ -1198,7 +1210,7 @@ index 51e109708f..0b87ea524f 100644
                            items.push(
                              <SidebarDragBoundary
                                key="pinned-header"
-@@ -4399,7 +4641,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -4488,7 +4728,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                              <SidebarSectionHeader
                                key="working-shelf-header"
                                marker="working-header"
@@ -1206,7 +1218,7 @@ index 51e109708f..0b87ea524f 100644
                                label={gt({ context: "sidebar section" })`Working`}
                                count={workingThreads.length}
                                toggle={{
-@@ -4414,7 +4655,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -4503,7 +4742,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                              <SidebarSectionHeader
                                key="snoozed-shelf-header"
                                marker="snoozed-header"
@@ -1215,7 +1227,7 @@ index 51e109708f..0b87ea524f 100644
                                label={gt({ context: "sidebar section" })`Snoozed`}
                                count={snoozedThreads.length}
                                toggle={{
-@@ -4430,7 +4671,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -4519,7 +4758,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                key="settled-shelf-header"
                                marker="settled-header"
                                className={cn(
@@ -1225,7 +1237,7 @@ index 51e109708f..0b87ea524f 100644
                                )}
                                label={gt({ context: "sidebar section" })`Settled`}
                                count={settledCount}
-@@ -4440,6 +4682,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -4529,6 +4769,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                  expanded: settledShelfExpanded,
                                  onToggle: toggleSettledShelf,
                                }}
@@ -1267,10 +1279,10 @@ index b70b60826e..355dc9a8c1 100644
    );
  }
 diff --git a/apps/web/src/components/ThreadStatusIndicators.tsx b/apps/web/src/components/ThreadStatusIndicators.tsx
-index 1379f7adf3..0f76918ec8 100644
+index be10c55125..e12667bf54 100644
 --- a/apps/web/src/components/ThreadStatusIndicators.tsx
 +++ b/apps/web/src/components/ThreadStatusIndicators.tsx
-@@ -554,6 +554,7 @@ export function ThreadPullRequestBadgeControl({
+@@ -555,6 +555,7 @@ export function ThreadPullRequestBadgeControl({
    onOpenList,
    onOpenPullRequest,
    side,
@@ -1278,7 +1290,7 @@ index 1379f7adf3..0f76918ec8 100644
  }: {
    render: ReactElement<{ render?: useRender.RenderProp }>;
    badge: ThreadPullRequestBadge | null;
-@@ -566,6 +567,7 @@ export function ThreadPullRequestBadgeControl({
+@@ -567,6 +568,7 @@ export function ThreadPullRequestBadgeControl({
    onOpenList: () => void;
    onOpenPullRequest: (event: MouseEvent<HTMLElement>, url?: string) => void;
    side?: ThreadLinkBadgeSide | undefined;
@@ -1286,7 +1298,7 @@ index 1379f7adf3..0f76918ec8 100644
  }) {
    const m = useMessages();
    const presentation = resolveThreadPullRequestBadgePresentation({ badge, number, url, status }, m);
-@@ -584,6 +586,7 @@ export function ThreadPullRequestBadgeControl({
+@@ -585,6 +587,7 @@ export function ThreadPullRequestBadgeControl({
        onOpenList={onOpenList}
        onOpenPullRequest={onOpenPullRequest}
        side={side}
@@ -1294,7 +1306,7 @@ index 1379f7adf3..0f76918ec8 100644
      />
    );
  }
-@@ -601,6 +604,7 @@ function PullRequestBadge({
+@@ -602,6 +605,7 @@ function PullRequestBadge({
    onOpenList,
    onOpenPullRequest,
    side,
@@ -1302,7 +1314,7 @@ index 1379f7adf3..0f76918ec8 100644
  }: {
    render: ReactElement<{ render?: useRender.RenderProp }>;
    presentation: NonNullable<ReturnType<typeof resolveThreadPullRequestBadgePresentation>>;
-@@ -614,6 +618,7 @@ function PullRequestBadge({
+@@ -615,6 +619,7 @@ function PullRequestBadge({
    onOpenList: () => void;
    onOpenPullRequest: (event: MouseEvent<HTMLElement>, url?: string) => void;
    side: ThreadLinkBadgeSide | undefined;
@@ -1310,7 +1322,7 @@ index 1379f7adf3..0f76918ec8 100644
  }) {
    const onClick = opensList
      ? (event: MouseEvent<HTMLElement>) => {
-@@ -647,6 +652,7 @@ function PullRequestBadge({
+@@ -648,6 +653,7 @@ function PullRequestBadge({
        toneClassName={presentation.toneClassName}
        text={presentation.text}
        side={side}
@@ -1318,7 +1330,7 @@ index 1379f7adf3..0f76918ec8 100644
      >
        {pullRequests.some((link) => link.source !== "stack-dismissed") ? (
          <ThreadPullRequestsMiniList
-@@ -680,6 +686,7 @@ function ThreadLinkBadge({
+@@ -681,6 +687,7 @@ function ThreadLinkBadge({
    text,
    capText = true,
    side = "top",
@@ -1326,7 +1338,7 @@ index 1379f7adf3..0f76918ec8 100644
    children,
  }: {
    control: ReactElement;
-@@ -689,6 +696,8 @@ function ThreadLinkBadge({
+@@ -690,6 +697,8 @@ function ThreadLinkBadge({
    /** Issue keys show in full; they are what tells neighbouring issues apart. */
    capText?: boolean | undefined;
    side?: ThreadLinkBadgeSide | undefined;
@@ -1335,7 +1347,7 @@ index 1379f7adf3..0f76918ec8 100644
    children: ReactNode;
  }) {
    return (
-@@ -708,8 +717,8 @@ function ThreadLinkBadge({
+@@ -709,8 +718,8 @@ function ThreadLinkBadge({
        }
      >
        <span className={cn("contents font-normal text-xs tabular-nums", toneClassName)}>
@@ -1346,7 +1358,7 @@ index 1379f7adf3..0f76918ec8 100644
        </span>
      </SharedTooltipTrigger>
    );
-@@ -766,6 +775,7 @@ export function ThreadLinkedIssueBadgeControl({
+@@ -767,6 +776,7 @@ export function ThreadLinkedIssueBadgeControl({
    onOpenList,
    onActivate,
    side,
@@ -1354,7 +1366,7 @@ index 1379f7adf3..0f76918ec8 100644
  }: {
    render: ReactElement<{ render?: useRender.RenderProp }>;
    environmentId: EnvironmentId;
-@@ -777,6 +787,7 @@ export function ThreadLinkedIssueBadgeControl({
+@@ -778,6 +788,7 @@ export function ThreadLinkedIssueBadgeControl({
    /** Runs after a row click already opened the issue panel; the sidebar activates its thread then. */
    onActivate?: (() => void) | undefined;
    side?: ThreadLinkBadgeSide | undefined;
@@ -1362,7 +1374,7 @@ index 1379f7adf3..0f76918ec8 100644
  }) {
    const gt = useGT();
    const firstIssue = issues[0];
-@@ -818,6 +829,7 @@ export function ThreadLinkedIssueBadgeControl({
+@@ -819,6 +830,7 @@ export function ThreadLinkedIssueBadgeControl({
        text={issueCount === 1 ? firstIssue.displayKey.replace(/^#/, "") : `+${issueCount}`}
        capText={false}
        side={side}
@@ -1594,18 +1606,20 @@ index bfe69fd046..0b55ec8d40 100644
            data-density={density}
            data-thread-details-panel="inline"
 diff --git a/apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx b/apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx
-index 99a387daf8..6d0bd2e741 100644
+index a70e18ad80..60f2c704ff 100644
 --- a/apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx
-@@ -12,14 +12,23 @@ import type {
+@@ -12,16 +12,25 @@ import type {
  import * as AsyncResult from "effect/reactivity/AsyncResult";
  import * as Atom from "effect/reactivity/Atom";
  import { useGT, plural, part } from "gt-react";
 +import { ChevronDownIcon, CpuIcon } from "lucide-react";
  import { use, useState, useSyncExternalStore } from "react";
  
+ import { isPageInView, subscribePageInView } from "../../lib/documentActivity";
 +import { cn } from "../../lib/utils";
  import { formatBytes } from "../../lib/formatBytes";
+ import { useOwnerWindow } from "../../lib/ownerWindow";
  import { environmentHostPressureAtom, environmentPresentations } from "../../state/presentation";
  import { serverEnvironment } from "../../state/server";
  import { HiddenThreadContext } from "./backgroundThread";
@@ -1622,15 +1636,15 @@ index 99a387daf8..6d0bd2e741 100644
  
  const IDLE_HOST_RESOURCES_ATOM = Atom.make(
    AsyncResult.initial<HostResourcesSnapshot, never>(),
-@@ -156,6 +165,7 @@ export function ThreadDetailsMachineLoad({
+@@ -146,6 +155,7 @@ export function ThreadDetailsMachineLoad({
    readonly environmentId: EnvironmentId;
  }) {
    const gt = useGT();
 +  const [open, setOpen] = useState(false);
    const hiddenThread = use(HiddenThreadContext);
-   const documentVisible = useSyncExternalStore(
-     subscribeDocumentVisibility,
-@@ -187,86 +197,124 @@ export function ThreadDetailsMachineLoad({
+   const view = useOwnerWindow();
+   const inView = useSyncExternalStore(
+@@ -177,86 +187,124 @@ export function ThreadDetailsMachineLoad({
    const cpuTone = toneOf(pressure?.cpu);
    const ioTone = toneOf(pressure?.io);
    const ioDetail = gt`Some tasks are waiting for disk reads or writes.`;
@@ -1828,10 +1842,10 @@ index 99a387daf8..6d0bd2e741 100644
    );
  }
 diff --git a/apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx b/apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx
-index c390f00cc2..da5b2fe827 100644
+index a332cdf8f5..1adfde9f8c 100644
 --- a/apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx
-@@ -232,7 +232,7 @@ const threadRef: ScopedThreadRef = {
+@@ -236,7 +236,7 @@ const threadRef: ScopedThreadRef = {
    threadId: ThreadId.make("thread"),
  };
  const container = { width: 1200, height: 800 };
@@ -1840,7 +1854,7 @@ index c390f00cc2..da5b2fe827 100644
  
  function setup(input: {
    workspaceRoot: string;
-@@ -401,7 +401,7 @@ function Panel({
+@@ -408,7 +408,7 @@ function Panel({
            onAddProjectScript={scriptResult}
            onUpdateProjectScript={scriptResult}
            onDeleteProjectScript={scriptResult}
@@ -3152,24 +3166,24 @@ index 0000000000..74820c558d
 +export const M3_MARK_PATH =
 +  "M16 94V37h11l12 22 12-22h11v57H51V59L39 80 27 59v35Z" +
 +  "M70 37h22a16 16 0 0 1 11 28.5A16 16 0 0 1 92 94H70V83h21a6.5 6.5 0 0 0 0-13H78V60h13a6 6 0 0 0 0-12H70Z";
-diff --git a/apps/web/src/components/settings/LabsSettingsPanel.tsx b/apps/web/src/components/settings/LabsSettingsPanel.tsx
-index 5f0f1b5f39..0efea9699d 100644
---- a/apps/web/src/components/settings/LabsSettingsPanel.tsx
-+++ b/apps/web/src/components/settings/LabsSettingsPanel.tsx
+diff --git a/apps/web/src/components/settings/BoringSidebarSettings.tsx b/apps/web/src/components/settings/BoringSidebarSettings.tsx
+index 398c005bca..101f490631 100644
+--- a/apps/web/src/components/settings/BoringSidebarSettings.tsx
++++ b/apps/web/src/components/settings/BoringSidebarSettings.tsx
 @@ -1,3 +1,4 @@
 +import { useHideEmptyProjects } from "~/hooks/useHideEmptyProjects";
- import {
-   backgroundCompactionDescription,
-   managedCapabilityDenial,
-@@ -96,6 +97,7 @@ function LabsNotice() {
- }
+ import { useGT } from "gt-react";
  
- function BoringSidebarRow() {
+ import { Switch } from "../ui/switch";
+@@ -6,6 +7,7 @@ import { useSearchableSetting } from "./settingsSearch";
+ import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
+ 
+ export function BoringSidebarRow() {
 +  const [hideEmptyProjects, setHideEmptyProjects] = useHideEmptyProjects();
    const searchableSetting = useSearchableSetting();
    const settings = useScopedSettings();
    const updateSettings = useUpdateScopedSettings();
-@@ -115,6 +117,19 @@ function BoringSidebarRow() {
+@@ -25,6 +27,19 @@ export function BoringSidebarRow() {
      >
        {settings.boringSidebarEnabled ? (
          <div className="mt-2 mb-2 border-l-2 border-border/60 ps-3">
@@ -3190,7 +3204,7 @@ index 5f0f1b5f39..0efea9699d 100644
          </div>
        ) : null}
 diff --git a/apps/web/src/components/settings/ProjectIconPickerDialog.tsx b/apps/web/src/components/settings/ProjectIconPickerDialog.tsx
-index efd8f9c10d..127f7c3eb1 100644
+index 9156dfefc5..da5ce7f5b5 100644
 --- a/apps/web/src/components/settings/ProjectIconPickerDialog.tsx
 +++ b/apps/web/src/components/settings/ProjectIconPickerDialog.tsx
 @@ -60,6 +60,33 @@ export function initialProjectIconDraft(
@@ -3227,7 +3241,7 @@ index efd8f9c10d..127f7c3eb1 100644
  /** Null when the monogram letters or the emoji are not valid yet. */
  export function projectIconFromDraft(draft: ProjectIconDraft): ProjectIconOverride | null {
    if (draft.mode === "lucide") return { kind: "lucide", name: draft.iconName, color: draft.color };
-@@ -305,12 +332,15 @@ export function ProjectIconPicker({
+@@ -310,12 +337,15 @@ export function ProjectIconPicker({
    onDraftChange,
    preview,
    onEnter,
@@ -3243,7 +3257,7 @@ index efd8f9c10d..127f7c3eb1 100644
  }) {
    const gt = useGT();
    const m = useMessages();
-@@ -349,15 +379,11 @@ export function ProjectIconPicker({
+@@ -354,15 +384,11 @@ export function ProjectIconPicker({
            }
          }}
        >
@@ -3261,7 +3275,7 @@ index efd8f9c10d..127f7c3eb1 100644
        </ToggleGroup>
  
        {draft.mode !== "emoji" ? (
-@@ -366,7 +392,9 @@ export function ProjectIconPicker({
+@@ -371,7 +397,9 @@ export function ProjectIconPicker({
              <T>Color</T>
            </PickerSectionLabel>
            <div className="flex flex-wrap" role="group" aria-label={gt`Icon color`}>
@@ -3272,7 +3286,7 @@ index efd8f9c10d..127f7c3eb1 100644
                <button
                  key={option.value}
                  type="button"
-@@ -389,7 +417,7 @@ export function ProjectIconPicker({
+@@ -394,7 +422,7 @@ export function ProjectIconPicker({
          </div>
        ) : null}
  
@@ -3281,7 +3295,7 @@ index efd8f9c10d..127f7c3eb1 100644
          <LucideIconPane draft={draft} savedIcon={savedIcon} onDraftChange={onDraftChange} />
        ) : draft.mode === "emoji" ? (
          <EmojiPane
-@@ -472,7 +500,7 @@ function ProjectIconPickerBody({
+@@ -477,7 +505,7 @@ function ProjectIconPickerBody({
    readonly onSelect: (icon: ProjectIconOverride) => void;
  }) {
    const gt = useGT();
@@ -3290,7 +3304,7 @@ index efd8f9c10d..127f7c3eb1 100644
    const icon = projectIconFromDraft(draft);
    const shown = icon ?? {
      kind: "monogram",
-@@ -492,13 +520,14 @@ function ProjectIconPickerBody({
+@@ -497,13 +525,14 @@ function ProjectIconPickerBody({
            <T>Choose project icon</T>
          </DialogTitle>
          <DialogDescription>
@@ -3307,7 +3321,7 @@ index efd8f9c10d..127f7c3eb1 100644
            onDraftChange={setDraft}
            onEnter={save}
            preview={
-@@ -515,10 +544,10 @@ function ProjectIconPickerBody({
+@@ -520,10 +549,10 @@ function ProjectIconPickerBody({
                  </div>
                  <div className="truncate text-xs text-muted-foreground">
                    {shown.kind === "lucide"
@@ -3333,17 +3347,17 @@ index 520ccb4301..c554305fc2 100644
                  onUnsnooze={noop}
                  onUnpin={noop}
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index a00f440cc9..ef131154ae 100644
+index 271f7fff85..303fd6d682 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
-@@ -579,6 +579,12 @@ const SETTINGS_SEARCH_ITEMS = [
-     to: "/settings/labs",
-     searchTerms: [msg("beta thread group tint colour background highlight sidebar")],
+@@ -584,6 +584,12 @@ const SETTINGS_ROWS = [
+       ),
+     ],
    },
 +  {
 +    id: "hide-empty-projects",
 +    title: msg("Hide empty projects"),
-+    to: "/settings/labs",
++    to: "/settings/general",
 +    targetId: "boring-sidebar",
 +  },
    {
@@ -3385,10 +3399,10 @@ index 8999090de9..3c783bb35d 100644
    );
  }
 diff --git a/apps/web/src/components/sidebar/SidebarListMarkers.tsx b/apps/web/src/components/sidebar/SidebarListMarkers.tsx
-index a8503fe130..1386d91657 100644
+index 8d1c448a72..3b0dcadd65 100644
 --- a/apps/web/src/components/sidebar/SidebarListMarkers.tsx
 +++ b/apps/web/src/components/sidebar/SidebarListMarkers.tsx
-@@ -119,6 +119,8 @@ export function SidebarSectionHeader(props: {
+@@ -121,6 +121,8 @@ export function SidebarSectionHeader(props: {
    dragging?: boolean;
    isDropTarget?: boolean;
    toggle: { expanded: boolean; onToggle: () => void };
@@ -3397,7 +3411,7 @@ index a8503fe130..1386d91657 100644
  }) {
    const shelf =
      props.marker === "working-header"
-@@ -130,7 +132,7 @@ export function SidebarSectionHeader(props: {
+@@ -132,7 +134,7 @@ export function SidebarSectionHeader(props: {
      <SortableSidebarMarker
        marker={props.marker}
        data-testid={`sidebar-${props.marker}`}
@@ -3406,7 +3420,7 @@ index a8503fe130..1386d91657 100644
      >
        <CollapsibleSectionHeader
          data-sidebar-row={props.count > 0 ? `shelf:${shelf}` : undefined}
-@@ -138,10 +140,12 @@ export function SidebarSectionHeader(props: {
+@@ -140,10 +142,12 @@ export function SidebarSectionHeader(props: {
          expanded={props.count > 0 ? props.toggle.expanded : undefined}
          tone={props.isDropTarget ? "accent" : props.dragging ? "emphasized" : "muted"}
          data-testid={props.count > 0 ? `sidebar-${shelf}-shelf-toggle` : undefined}
@@ -3806,10 +3820,10 @@ index 0000000000..c36824e361
 +  );
 +}
 diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
-index c0100efffe..f43a1fe726 100644
+index dbbc76aa9c..6e602bc570 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
-@@ -42,16 +42,18 @@ import type { TimestampFormat } from "@t3tools/contracts/settings";
+@@ -40,16 +40,18 @@ import type { TimestampFormat } from "@t3tools/contracts/settings";
  import {
    AlarmClockIcon,
    AlarmClockOffIcon,
@@ -3829,7 +3843,7 @@ index c0100efffe..f43a1fe726 100644
    PinIcon,
    PinOffIcon,
    SquarePenIcon,
-@@ -70,6 +72,7 @@ import {
+@@ -69,6 +71,7 @@ import {
    type KeyboardEvent as ReactKeyboardEvent,
    type MouseEvent as ReactMouseEvent,
    type PointerEvent as ReactPointerEvent,
@@ -3837,7 +3851,7 @@ index c0100efffe..f43a1fe726 100644
    type ReactNode,
  } from "react";
  import { msg, T, useGT, useMessages, Var, plural, part, n } from "gt-react";
-@@ -78,12 +81,15 @@ import type { MessageResolver } from "../../i18n/messages";
+@@ -77,12 +80,15 @@ import type { MessageResolver } from "../../i18n/messages";
  
  import { useRightPanelStore } from "../../rightPanelStore";
  import { useOpenPrLink } from "../../lib/openPullRequestLink";
@@ -3853,7 +3867,7 @@ index c0100efffe..f43a1fe726 100644
  import {
    readEnvironmentScope,
    useEnvironmentScope,
-@@ -101,6 +107,7 @@ import {
+@@ -100,6 +106,7 @@ import {
    CircleAlertFilledIcon,
    CircleCheckFilledIcon,
    CircleHelpFilledIcon,
@@ -3861,7 +3875,7 @@ index c0100efffe..f43a1fe726 100644
    ShieldAlertFilledIcon,
    UserAlertFilledIcon,
    UserFilledIcon,
-@@ -212,6 +219,45 @@ export function RelativeTimeLabel(props: { timestamp: string | null }) {
+@@ -211,6 +218,45 @@ export function RelativeTimeLabel(props: { timestamp: string | null }) {
      : formatCompactRelativeTime(props.timestamp, m, Date.parse(`${nowMinute}:00.000Z`));
  }
  
@@ -3907,7 +3921,7 @@ index c0100efffe..f43a1fe726 100644
  export function SnoozeWakeLabel(props: { snoozedUntil: string }) {
    const nowMinute = useNowMinute();
    const m = useMessages();
-@@ -288,7 +334,7 @@ export function SidebarProviderStack(props: {
+@@ -287,7 +333,7 @@ export function SidebarProviderStack(props: {
        acpRegistryIconUrl={currentEntry.acpRegistryIconUrl}
        showBadge={showInstanceBadge}
        size="compact"
@@ -3916,7 +3930,7 @@ index c0100efffe..f43a1fe726 100644
      />
    );
    if (stack.length === 1) {
-@@ -705,9 +751,77 @@ const dropVerbBadge: Record<SidebarDropVerb, ReactNode> = {
+@@ -741,9 +787,77 @@ const dropVerbBadge: Record<SidebarDropVerb, ReactNode> = {
    ),
  };
  
@@ -3995,7 +4009,7 @@ index c0100efffe..f43a1fe726 100644
    waiting: CircleDotDashedIcon,
    input: CircleHelpFilledIcon,
    action: UserAlertFilledIcon,
-@@ -880,8 +994,15 @@ type SidebarThreadRowProps = {
+@@ -916,8 +1030,15 @@ type SidebarThreadRowProps = {
    // "folder" is a one-line row inside a boring sidebar project folder;
    // "folder-multiline" adds the card's top and bottom line items under it.
    // "outline" is a row under a thread group.
@@ -4012,7 +4026,7 @@ index c0100efffe..f43a1fe726 100644
    lastInGroup?: boolean | undefined;
    /** The heading of this row's group is being dragged, and the row moves with it. */
    followsGroupDrag?: boolean | undefined;
-@@ -944,6 +1065,7 @@ type SidebarThreadRowProps = {
+@@ -978,6 +1099,7 @@ type SidebarThreadRowProps = {
      event: PointerEvent,
    ) => void;
    onUnsettle: (threadRef: ScopedThreadRef) => void;
@@ -4020,7 +4034,7 @@ index c0100efffe..f43a1fe726 100644
    onSnooze: (threadRef: ScopedThreadRef, preset: Pick<SnoozePreset, "snoozedUntil">) => void;
    onUnsnooze: (threadRef: ScopedThreadRef) => void;
    onUnpin: (threadRef: ScopedThreadRef) => void;
-@@ -1034,6 +1156,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1068,6 +1190,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      onThreadActivate,
      onThreadClick,
      onUnsettle,
@@ -4028,7 +4042,7 @@ index c0100efffe..f43a1fe726 100644
      onUnsnooze,
      onUnpin,
      onAcknowledgeWoke,
-@@ -1121,9 +1244,20 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1155,9 +1278,20 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      ? resolveThreadCurrentPullRequestLink(thread.pullRequests)
      : null;
  
@@ -4050,7 +4064,7 @@ index c0100efffe..f43a1fe726 100644
      props.wokeAt,
      gt,
    );
-@@ -1134,6 +1268,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1168,6 +1302,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      isActive: props.isActive,
      isSelected,
    });
@@ -4058,7 +4072,7 @@ index c0100efffe..f43a1fe726 100644
    const isWokeStatus = topStatus?.icon === "woke";
  
    const branchMismatch = resolveLocalCheckoutBranchMismatch({
-@@ -1243,6 +1378,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1287,6 +1422,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      event.stopPropagation();
      onUnsettle(threadRef);
    };
@@ -4070,7 +4084,7 @@ index c0100efffe..f43a1fe726 100644
    const handleUnsnoozeClick = (event: ReactMouseEvent) => {
      event.preventDefault();
      event.stopPropagation();
-@@ -1323,6 +1463,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1374,6 +1514,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
              ? "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
              : "bg-transparent text-sidebar-foreground hover:bg-sidebar-row-hover",
      shouldRecede &&
@@ -4079,7 +4093,7 @@ index c0100efffe..f43a1fe726 100644
        (status === "preparing" || status === "working") &&
        "opacity-70 transition-opacity hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none",
      isFileDragOver && "ring-1 ring-inset ring-primary/70",
-@@ -1385,6 +1527,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1436,6 +1578,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      (["top", "middle", "bottom"] as const).some((line) =>
        props.layout[line].some((token) => token.id === "title" && token.form === "wrap"),
      );
@@ -4090,15 +4104,15 @@ index c0100efffe..f43a1fe726 100644
    const title = isRenaming ? (
      <ThreadRenameInput
        title={renamingTitle}
-@@ -1404,6 +1550,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1455,6 +1601,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
        className={cn(
          "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
          sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
 +        badgesEnIcone && "min-w-20",
-         shouldRecede ? "font-normal" : "font-medium",
+         // A wrapped title keeps one weight: a heavier selected one can take a second line.
+         shouldRecede || titleWraps ? "font-normal" : "font-medium",
          isRegeneratingTitle
-           ? "relative truncate text-muted-foreground"
-@@ -1463,6 +1610,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1515,6 +1662,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
          onOpenList={openLinkedItems}
          onOpenPullRequest={handlePrClick}
          side="right"
@@ -4106,7 +4120,7 @@ index c0100efffe..f43a1fe726 100644
        />
      ) : null;
    // The line folds on rows with no issues, so the badge must stay null outside the component.
-@@ -1473,7 +1621,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1525,7 +1673,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
            <InlineButton
              // Starts from the old capped width (icon and 4rem of key) and grows only into room the
              // line's text (grow-[100]) leaves over, so a long key never squeezes a label.
@@ -4115,7 +4129,7 @@ index c0100efffe..f43a1fe726 100644
            />
          }
          environmentId={thread.environmentId}
-@@ -1482,6 +1630,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1534,6 +1682,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
          liveStatus={leaseLiveStatus}
          onOpenList={openLinkedItems}
          side="right"
@@ -4123,10 +4137,10 @@ index c0100efffe..f43a1fe726 100644
          onActivate={() => {
            if (!props.isRouteThread) onThreadActivate(threadRef);
          }}
-@@ -1613,6 +1762,63 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
-   const branchName = checkoutThread.branch ? (
-     <MiddleTruncate value={checkoutThread.branch} showTitle={false} />
-   ) : null;
+@@ -1675,6 +1824,63 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+         : gt`Detached HEAD`
+       : null);
+   const branchName = branchLabel ? <MiddleTruncate value={branchLabel} showTitle={false} /> : null;
 +  const dictating = useVoiceOwnerDictating(threadKey);
 +  const dictationIcon = dictating ? (
 +    <SharedTooltipTrigger
@@ -4187,7 +4201,7 @@ index c0100efffe..f43a1fe726 100644
    const providerIcon = (
      <SidebarProviderStack
        thread={thread}
-@@ -1900,6 +2106,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1962,6 +2168,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      // Outline rows show no time, so the hover controls take their own room instead of covering
      // the traits at the end of the line.
      const controlsTakeRoom = outline && "group-any-hover/sidebar-row:static";
@@ -4196,7 +4210,7 @@ index c0100efffe..f43a1fe726 100644
      // The label only steps aside for a control that takes its place.
      const hoverControlRenders =
        variantAction === "unsnooze"
-@@ -1910,15 +2118,24 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1972,18 +2180,46 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
          data-thread-item={threadKey}
          data-sidebar-section={props.section}
          {...sortableRootProps}
@@ -4220,11 +4234,6 @@ index c0100efffe..f43a1fe726 100644
            (props.dragInGroup ?? outline) && "ps-5",
 -          outline && "relative",
 +          (outline || props.branch) && "relative",
-           groupTint &&
-             cn(
-               "isolate before:absolute before:inset-x-0 before:-top-px before:bottom-0 before:-z-10",
-@@ -1927,7 +2144,26 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
-             ),
          )}
        >
 -        {outline && props.dragInGroup !== false ? (
@@ -4251,7 +4260,7 @@ index c0100efffe..f43a1fe726 100644
            // One opacity group: the rail and the branch share pixels where they meet, and two
            // translucent lines add up there. It ends at the row surface.
            <span
-@@ -1955,6 +2191,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2011,6 +2247,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                tabIndex={0}
                data-sidebar-row={threadKey}
                data-sidebar-parent={props.navigationParent}
@@ -4260,7 +4269,7 @@ index c0100efffe..f43a1fe726 100644
                aria-label={accessibility.label}
                aria-current={accessibility.current}
                data-testid={
-@@ -1972,7 +2210,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2028,7 +2266,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                    ? "flex flex-col justify-center px-2.5 py-1.5"
                    : "flex h-9 items-center gap-2.5 px-2.5",
                  // Lines titles up with the folder name, past its chevron and icon.
@@ -4274,8 +4283,8 @@ index c0100efffe..f43a1fe726 100644
 +                    : props.branch?.hasChildren && "ps-6",
                )}
                onClick={handleClick}
-               onPointerEnter={intentPrefetch.onPointerEnter}
-@@ -1984,13 +2228,32 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+               onFocusCapture={prepareSnooze}
+@@ -2042,13 +2286,32 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
              />
            }
          >
@@ -4310,7 +4319,7 @@ index c0100efffe..f43a1fe726 100644
                      DIMMED_PROJECT_ICON_CLASS_NAME,
                  )}
                >
-@@ -2004,7 +2267,23 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2062,7 +2325,23 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                </span>
              )}
              {outline && shows("projectIcon") ? projectFavicon : null}
@@ -4335,7 +4344,7 @@ index c0100efffe..f43a1fe726 100644
              {title}
              {outline ? (
                // The title keeps most of the line: a long machine name truncates first.
-@@ -2014,10 +2293,22 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2072,10 +2351,22 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
              ) : multiline ? (
                titleLineItems
              ) : null}
@@ -4360,7 +4369,7 @@ index c0100efffe..f43a1fe726 100644
              {isRegeneratingTitle ? (
                <span role="status" className="sr-only">
                  <T>Regenerating title</T>
-@@ -2028,23 +2319,29 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2086,23 +2377,29 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
              ) : (
                <span
                  className={cn(
@@ -4397,7 +4406,7 @@ index c0100efffe..f43a1fe726 100644
                    )}
                  >
                    {pendingSync ? (
-@@ -2057,21 +2354,32 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2115,21 +2412,32 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                        <AlarmClockIcon aria-hidden className="size-3" />
                        <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                      </span>
@@ -4442,7 +4451,7 @@ index c0100efffe..f43a1fe726 100644
                          timestamp={
                            variantAction === "unsettle"
                              ? resolveSettledThreadTimestamp(thread)
-@@ -2080,6 +2388,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2138,6 +2446,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                        />
                      </span>
                    )}
@@ -4458,7 +4467,7 @@ index c0100efffe..f43a1fe726 100644
                  </span>
                  {!hoverControlRenders ? null : variantAction === "unsnooze" ? (
                    <button
-@@ -2094,36 +2411,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2152,36 +2469,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                    >
                      <AlarmClockOffIcon className="mb-px size-3" />
                    </button>
@@ -4497,7 +4506,7 @@ index c0100efffe..f43a1fe726 100644
                        snoozeMenuOpen && "pointer-events-auto static opacity-100",
                      )}
                    >
-@@ -2137,27 +2429,33 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2196,27 +2488,33 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                          onDismissWoke={handleDismissWoke}
                        />
                      ) : null}
@@ -4551,7 +4560,7 @@ index c0100efffe..f43a1fe726 100644
                    </span>
                  )}
                  {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}
-@@ -2311,26 +2609,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2373,26 +2671,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                        />
                      ) : null}
                      {props.settlementSupported ? (
@@ -5202,10 +5211,10 @@ index 987c4c09a9..74057eaece 100644
          {context ? <span className="text-sm">{context}</span> : null}
        </div>
 diff --git a/apps/web/src/components/wrapped/WrappedPage.tsx b/apps/web/src/components/wrapped/WrappedPage.tsx
-index 62e7285644..cacdc942d0 100644
+index 800168feac..b5a5ff2443 100644
 --- a/apps/web/src/components/wrapped/WrappedPage.tsx
 +++ b/apps/web/src/components/wrapped/WrappedPage.tsx
-@@ -31,7 +31,8 @@ import { useAtomCommand } from "../../state/use-atom-command";
+@@ -32,7 +32,8 @@ import { useAtomCommand } from "../../state/use-atom-command";
  import { useWrapped } from "../../state/wrapped";
  import { useNavigateToMainApp } from "../sidebar/mainAppLocation";
  import { UsageAccessDialog } from "../usage/UsageAccessDialog";
@@ -5215,7 +5224,7 @@ index 62e7285644..cacdc942d0 100644
  import { Button } from "../ui/button";
  import { ENDING } from "./slides";
  import { cssVars } from "./stage";
-@@ -55,7 +56,7 @@ function Mark({ className }: { readonly className: string }) {
+@@ -56,7 +57,7 @@ function Mark({ className }: { readonly className: string }) {
        aria-hidden="true"
        className={cn("block h-[clamp(132px,33vh,420px)] w-auto max-w-full fill-current", className)}
      >
@@ -5258,18 +5267,19 @@ index 0000000000..89308459ab
 +  return useLocalStorage("t3.sidebar.hideEmptyProjects", true, Schema.Boolean);
 +}
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 7ad901c91b..cb40f3d697 100644
+index 1570358418..10b060b7fb 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -3851,6 +3851,7 @@
+@@ -3849,6 +3849,8 @@
    "c5411f9b4e5753a8": "Projekte durchsuchen...",
    "a39800db88f2d5c6": ["Projekteinstellungen für ", ["project"]],
    "67869bdb794465ef": "Suchergebnisse für Threads",
 +  "9b1c50f3ba11a34a": "Parent chat",
++  "24041ed6ee317920": ["Subchats of ", ["title"]],
    "234faf7d865dd9e7": "Thread-Nachrichten konnten nicht durchsucht werden",
    "783b07af89f80cc1": "Keine Threads gefunden",
    "ca631f58b4dc43da": "Keine aktiven Threads in diesen Projekten",
-@@ -5263,6 +5264,7 @@
+@@ -5261,6 +5263,7 @@
    "42f634397f3960aa": "In Thread-Details anzeigen",
    "e3738ef0423ddfe7": "Auf Standard zurücksetzen",
    "6db1a671fe0d556c": "Rechnerauslastung",
@@ -5277,7 +5287,7 @@ index 7ad901c91b..cb40f3d697 100644
    "a249c54a2e2de3b4": "CPU",
    "15166c1be00d83be": "Nicht verfügbar",
    "9086c514bf648d6b": [["count", "plural", { "one": [["count"], " CPU"], "other": [["count"], " CPUs"] }]],
-@@ -6869,6 +6871,24 @@
+@@ -6850,6 +6853,24 @@
    "1d1268c1a332a292": "Verknüpfung mit diesem Thread aufheben",
    "882a7614e3caa566": "Mit diesem Thread verknüpfen",
    "bdb2f1444e74c895": "Issue mit einem Thread verknüpfen",
@@ -5302,16 +5312,16 @@ index 7ad901c91b..cb40f3d697 100644
    "0b5fd614f5e2d41c": "Offen",
    "aafd11c2573b140b": "Geschlossen",
    "80934a4c6acdae70": "Alle",
-@@ -9316,6 +9336,8 @@
-   "f3bab99c3035d8e4": "Agenten melden auch selbstständig Probleme mit T3 Code, auf die sie stoßen, etwa ein fehlgeschlagenes T3-Tool.",
-   "9d32746c0e493ffb": "Beta",
-   "305873990baf4738": "Threads in der Seitenleiste in Projektordnern gruppieren. Angeheftete Threads bleiben oben, Zurückgestellte und Erledigte bleiben unter den Ordnern.",
+@@ -8320,6 +8341,8 @@
+   "d13f97c11d2f322b": "Alle zurücksetzen",
+   "cc310b2ec0179edf": "Hintergrundaktivität konfigurieren",
+   "27f6fc207e47123e": ["Ordne Threads in Projektordnern, ähnlich wie in ", ["claudeCode"], " und ", ["codex"], "."],
 +  "c35f7029987b0523": "Hide folders with no visible threads. Projects stay available when you start a new thread.",
 +  "81389b04af151dc1": "Hide empty projects",
-   "36cb362e5532a52c": "Schlichte Seitenleiste ausschalten",
-   "2538540e3b2f58ed": "Schlichte Seitenleiste einschalten",
-   "ccc1e5c173b087a2": "Schlichte Seitenleiste (nach Projekt gruppieren)",
-@@ -9585,14 +9607,16 @@
+   "71747b820a61654d": "Zeige Ordner-Threads zweizeilig: oben der Titel, darunter Details aus Darstellung.",
+   "f9808ed6776e5b04": "Statisches Präfix",
+   "902116e86a4329e5": "Semantisches Präfix",
+@@ -9495,14 +9518,16 @@
    "b4325276a4aec612": "Bilddateien suchen…",
    "9818db0d6372ba41": "Symboltyp",
    "f81f2c8c3965f135": "Symbolfarbe",
@@ -5329,23 +5339,15 @@ index 7ad901c91b..cb40f3d697 100644
    "094ddd39c2536c8d": "Monogramm",
    "b0cbc9acb4698e63": "Farbe",
    "91547f3c1c36c209": "Keine Symbole gefunden.",
-@@ -12082,7 +12106,6 @@
+@@ -11824,7 +11849,6 @@
    "5d79960ab601b701": "Tastenkürzel wählen",
    "2fbd421139ce3c29": "Zurück",
    "c4828c33d09ed09c": "Vorwärts",
 -  "18600b36873c0a35": "T3-Code-Startseite",
-   "5afc832c2b411877": "Wrapped 2026",
    "aba2fe3ecdb4e1ed": [["count", "plural", { "one": [["count"], " Anhang"], "other": [["count"], " Anhänge"] }]],
    "edb38fdc9f7c97fa": "Nicht gesendeter Entwurf",
-@@ -12163,6 +12186,7 @@
-   "aa39617918698ec0": [["count", "plural", { "one": [["count"], " verknüpftes Issue"], "other": [["count"], " verknüpfte Issues"] }]],
-   "5d951bbad16901a1": "Angeheftet",
-   "c44f94c59e5d5430": [["count", "plural", { "one": [0, " Subagent läuft"], "other": [0, " Subagenten laufen"] }]],
-+  "24041ed6ee317920": ["Subchats of ", ["title"]],
-   "2e39e8c8279662d7": "Thread jetzt aufwecken",
-   "a8f30f631e2b010e": "Wartet auf die Synchronisierung mit seiner Umgebung",
-   "374dac09151d4578": "Ausstehend",
-@@ -12178,8 +12202,6 @@
+   "90a349d827d1dcf5": "Entwurf verwerfen",
+@@ -11919,8 +11943,6 @@
    "b0b811c800c8af57": "Thread loslösen",
    "4851fe12e61ec84b": "Aufgeweckt-Hinweis schließen",
    "4fca00950ff1db87": "Titel wird neu generiert",
@@ -5354,7 +5356,7 @@ index 7ad901c91b..cb40f3d697 100644
    "a50ebf873ed7e8af": [["count", "plural", { "=1": "Erledigt,", "other": [["count"], " erledigt,"] }]],
    "dd9debf2966578d0": [["count", "plural", { "=1": "Zurückgestellt,", "other": [["count"], " zurückgestellt,"] }]],
    "926bd643c8c1d1a2": [["count", "plural", { "=1": "Losgelöst,", "other": [["count"], " losgelöst,"] }]],
-@@ -13188,7 +13210,7 @@
+@@ -12799,7 +12821,7 @@
    "a20c235845dc6f7e": "Ideen und Status",
    "f98a3eced4876b0c": "Freizeit und Leben",
    "99787fcc8906b220": "Emoji",
@@ -5364,18 +5366,19 @@ index 7ad901c91b..cb40f3d697 100644
    "e7c9da1231bedb7a": [["count", "plural", { "one": ["Versucht, ", ["count"], " T3-Feedbackbericht zu verfassen"], "other": ["Versucht, ", ["count"], " T3-Feedbackberichte zu verfassen"] }]],
    "99d5c1ebf7b55fa5": [
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index d25251dd9c..47f53f6c07 100644
+index 81b8976795..51603450e8 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -3201,6 +3201,7 @@
+@@ -3205,6 +3205,8 @@
    "c5411f9b4e5753a8": "Search projects...",
    "a39800db88f2d5c6": ["Project settings for ", ["project"]],
    "67869bdb794465ef": "Thread search results",
 +  "9b1c50f3ba11a34a": "Parent chat",
++  "24041ed6ee317920": ["Subchats of ", ["title"]],
    "234faf7d865dd9e7": "Couldn't search thread messages",
    "783b07af89f80cc1": "No threads found",
    "ca631f58b4dc43da": "No active threads in these projects",
-@@ -4599,6 +4600,7 @@
+@@ -4603,6 +4605,7 @@
    "42f634397f3960aa": "Show in thread details",
    "e3738ef0423ddfe7": "Reset to default",
    "6db1a671fe0d556c": "Machine load",
@@ -5383,7 +5386,7 @@ index d25251dd9c..47f53f6c07 100644
    "a249c54a2e2de3b4": "CPU",
    "15166c1be00d83be": "Unavailable",
    "9086c514bf648d6b": [["count", "plural", { "one": [["count"], " CPU"], "other": [["count"], " CPUs"] }]],
-@@ -6169,6 +6171,24 @@
+@@ -6156,6 +6159,24 @@
    "1d1268c1a332a292": "Unlink from this thread",
    "882a7614e3caa566": "Link to this thread",
    "bdb2f1444e74c895": "Link issue to a thread",
@@ -5408,16 +5411,16 @@ index d25251dd9c..47f53f6c07 100644
    "0b5fd614f5e2d41c": "Open",
    "aafd11c2573b140b": "Closed",
    "80934a4c6acdae70": "All",
-@@ -8544,6 +8564,8 @@
-   "f3bab99c3035d8e4": "Agents also report T3 Code problems they hit on their own, such as a T3 tool that failed.",
-   "9d32746c0e493ffb": "Beta",
-   "305873990baf4738": "Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
+@@ -7554,6 +7575,8 @@
+   "d13f97c11d2f322b": "Reset all",
+   "cc310b2ec0179edf": "Configure background activity",
+   "27f6fc207e47123e": ["Organize threads into project folders, similar to ", ["claudeCode"], " and ", ["codex"], "."],
 +  "c35f7029987b0523": "Hide folders with no visible threads. Projects stay available when you start a new thread.",
 +  "81389b04af151dc1": "Hide empty projects",
-   "36cb362e5532a52c": "Turn off boring sidebar",
-   "2538540e3b2f58ed": "Turn on boring sidebar",
-   "ccc1e5c173b087a2": "Boring sidebar (group by project)",
-@@ -8813,14 +8835,16 @@
+   "71747b820a61654d": "Show folder threads on two lines: title on top, Appearance details below.",
+   "f9808ed6776e5b04": "Static prefix",
+   "902116e86a4329e5": "Semantic prefix",
+@@ -8729,14 +8752,16 @@
    "b4325276a4aec612": "Search image files…",
    "9818db0d6372ba41": "Icon type",
    "f81f2c8c3965f135": "Icon color",
@@ -5435,23 +5438,15 @@ index d25251dd9c..47f53f6c07 100644
    "094ddd39c2536c8d": "Monogram",
    "b0cbc9acb4698e63": "Color",
    "91547f3c1c36c209": "No icons found.",
-@@ -11298,7 +11322,6 @@
+@@ -11046,7 +11071,6 @@
    "5d79960ab601b701": "Choose shortcut",
    "2fbd421139ce3c29": "Go back",
    "c4828c33d09ed09c": "Go forward",
 -  "18600b36873c0a35": "T3 Code home",
-   "5afc832c2b411877": "Wrapped 2026",
    "aba2fe3ecdb4e1ed": [["count", "plural", { "one": [["count"], " attachment"], "other": [["count"], " attachments"] }]],
    "edb38fdc9f7c97fa": "Unsent draft",
-@@ -11379,6 +11402,7 @@
-   "aa39617918698ec0": [["count", "plural", { "one": [["count"], " linked issue"], "other": [["count"], " linked issues"] }]],
-   "5d951bbad16901a1": "Pinned",
-   "c44f94c59e5d5430": [["count", "plural", { "one": [0, " subagent running"], "other": [0, " subagents running"] }]],
-+  "24041ed6ee317920": ["Subchats of ", ["title"]],
-   "2e39e8c8279662d7": "Wake thread now",
-   "a8f30f631e2b010e": "Waiting to sync with its environment",
-   "374dac09151d4578": "Pending",
-@@ -11394,8 +11418,6 @@
+   "90a349d827d1dcf5": "Discard draft",
+@@ -11141,8 +11165,6 @@
    "b0b811c800c8af57": "Unpin thread",
    "4851fe12e61ec84b": "Dismiss Woke notification",
    "4fca00950ff1db87": "Regenerating title",
@@ -5460,7 +5455,7 @@ index d25251dd9c..47f53f6c07 100644
    "a50ebf873ed7e8af": [["count", "plural", { "=1": "Settled,", "other": ["Settled ", ["count"], ","] }]],
    "dd9debf2966578d0": [["count", "plural", { "=1": "Snoozed,", "other": ["Snoozed ", ["count"], ","] }]],
    "926bd643c8c1d1a2": [["count", "plural", { "=1": "Unpinned,", "other": ["Unpinned ", ["count"], ","] }]],
-@@ -12404,7 +12426,7 @@
+@@ -12021,7 +12043,7 @@
    "a20c235845dc6f7e": "Ideas and status",
    "f98a3eced4876b0c": "Fun and life",
    "99787fcc8906b220": "Emoji",
@@ -5470,18 +5465,19 @@ index d25251dd9c..47f53f6c07 100644
    "e7c9da1231bedb7a": [["count", "plural", { "one": ["Tried to write ", ["count"], " T3 feedback report"], "other": ["Tried to write ", ["count"], " T3 feedback reports"] }]],
    "99d5c1ebf7b55fa5": [["status", "select", { "completed": "Wrote T3 feedback", "declined": "Declined to write T3 feedback", "failed": "Failed to write T3 feedback", "inProgress": "Writing T3 feedback", "other": "Writing T3 feedback", "stopped": "Stopped writing T3 feedback" }]],
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 7ba4088412..789c7e82e0 100644
+index 98ba03779b..094157a4f4 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -3683,6 +3683,7 @@
+@@ -3681,6 +3681,8 @@
    "c5411f9b4e5753a8": "Buscar proyectos...",
    "a39800db88f2d5c6": ["Ajustes del proyecto ", ["project"]],
    "67869bdb794465ef": "Resultados de búsqueda de hilos",
 +  "9b1c50f3ba11a34a": "Parent chat",
++  "24041ed6ee317920": ["Subchats of ", ["title"]],
    "234faf7d865dd9e7": "No se pudo buscar en los mensajes de los hilos",
    "783b07af89f80cc1": "No se encontraron hilos",
    "ca631f58b4dc43da": "No hay hilos activos en estos proyectos",
-@@ -5093,6 +5094,7 @@
+@@ -5091,6 +5093,7 @@
    "42f634397f3960aa": "Mostrar en los detalles del hilo",
    "e3738ef0423ddfe7": "Restablecer al valor predeterminado",
    "6db1a671fe0d556c": "Carga del equipo",
@@ -5489,7 +5485,7 @@ index 7ba4088412..789c7e82e0 100644
    "a249c54a2e2de3b4": "CPU",
    "15166c1be00d83be": "No disponible",
    "9086c514bf648d6b": [["count", "plural", { "one": [["count"], " CPU"], "other": [["count"], " CPU"] }]],
-@@ -6677,6 +6679,24 @@
+@@ -6658,6 +6661,24 @@
    "1d1268c1a332a292": "Desvincular de este hilo",
    "882a7614e3caa566": "Vincular a este hilo",
    "bdb2f1444e74c895": "Vincular la issue a un hilo",
@@ -5514,16 +5510,16 @@ index 7ba4088412..789c7e82e0 100644
    "0b5fd614f5e2d41c": "Abierta",
    "aafd11c2573b140b": "Cerrada",
    "80934a4c6acdae70": "Todas",
-@@ -9075,6 +9095,8 @@
-   "f3bab99c3035d8e4": "Los agentes también informan por su cuenta de los problemas que encuentran en T3 Code, como una herramienta de T3 que falla.",
-   "9d32746c0e493ffb": "Beta",
-   "305873990baf4738": "Agrupa los hilos de la barra lateral en carpetas de proyecto. Los hilos fijados quedan arriba, y Pospuestos y Resueltos quedan debajo de las carpetas.",
+@@ -8079,6 +8100,8 @@
+   "d13f97c11d2f322b": "Restablecer todo",
+   "cc310b2ec0179edf": "Configurar la actividad en segundo plano",
+   "27f6fc207e47123e": ["Organiza hilos en carpetas de proyecto, similar a ", ["claudeCode"], " y ", ["codex"], "."],
 +  "c35f7029987b0523": "Hide folders with no visible threads. Projects stay available when you start a new thread.",
 +  "81389b04af151dc1": "Hide empty projects",
-   "36cb362e5532a52c": "Desactivar la barra lateral simple",
-   "2538540e3b2f58ed": "Activar la barra lateral simple",
-   "ccc1e5c173b087a2": "Barra lateral simple (agrupar por proyecto)",
-@@ -9344,14 +9366,16 @@
+   "71747b820a61654d": "Muestra hilos en dos líneas: título arriba y detalles de Apariencia debajo.",
+   "f9808ed6776e5b04": "Prefijo fijo",
+   "902116e86a4329e5": "Prefijo semántico",
+@@ -9254,14 +9277,16 @@
    "b4325276a4aec612": "Buscar archivos de imagen…",
    "9818db0d6372ba41": "Tipo de icono",
    "f81f2c8c3965f135": "Color del icono",
@@ -5541,23 +5537,15 @@ index 7ba4088412..789c7e82e0 100644
    "094ddd39c2536c8d": "Monograma",
    "b0cbc9acb4698e63": "Color",
    "91547f3c1c36c209": "No se encontraron iconos.",
-@@ -11828,7 +11852,6 @@
+@@ -11570,7 +11595,6 @@
    "5d79960ab601b701": "Elegir atajo",
    "2fbd421139ce3c29": "Atrás",
    "c4828c33d09ed09c": "Adelante",
 -  "18600b36873c0a35": "Inicio de T3 Code",
-   "5afc832c2b411877": "Wrapped 2026",
    "aba2fe3ecdb4e1ed": [["count", "plural", { "one": [["count"], " adjunto"], "other": [["count"], " adjuntos"] }]],
    "edb38fdc9f7c97fa": "Borrador sin enviar",
-@@ -11909,6 +11932,7 @@
-   "aa39617918698ec0": [["count", "plural", { "one": [["count"], " incidencia vinculada"], "other": [["count"], " incidencias vinculadas"] }]],
-   "5d951bbad16901a1": "Fijados",
-   "c44f94c59e5d5430": [["count", "plural", { "one": [0, " subagente en ejecución"], "other": [0, " subagentes en ejecución"] }]],
-+  "24041ed6ee317920": ["Subchats of ", ["title"]],
-   "2e39e8c8279662d7": "Reactivar hilo ahora",
-   "a8f30f631e2b010e": "Esperando para sincronizar con su entorno",
-   "374dac09151d4578": "Pendiente",
-@@ -11924,8 +11948,6 @@
+   "90a349d827d1dcf5": "Descartar borrador",
+@@ -11665,8 +11689,6 @@
    "b0b811c800c8af57": "Desfijar hilo",
    "4851fe12e61ec84b": "Descartar notificación de reactivación",
    "4fca00950ff1db87": "Regenerando título",
@@ -5566,7 +5554,7 @@ index 7ba4088412..789c7e82e0 100644
    "a50ebf873ed7e8af": [["count", "plural", { "=1": "Resuelto,", "other": ["Resueltos ", ["count"], ","] }]],
    "dd9debf2966578d0": [["count", "plural", { "=1": "Pospuesto,", "other": ["Pospuestos ", ["count"], ","] }]],
    "926bd643c8c1d1a2": [["count", "plural", { "=1": "Desfijado,", "other": ["Desfijados ", ["count"], ","] }]],
-@@ -12934,7 +12956,7 @@
+@@ -12545,7 +12567,7 @@
    "a20c235845dc6f7e": "Ideas y estado",
    "f98a3eced4876b0c": "Ocio y vida",
    "99787fcc8906b220": "Emoji",
@@ -5576,18 +5564,19 @@ index 7ba4088412..789c7e82e0 100644
    "e7c9da1231bedb7a": [["count", "plural", { "one": ["Intentó redactar ", ["count"], " informe de comentarios de T3"], "other": ["Intentó redactar ", ["count"], " informes de comentarios de T3"] }]],
    "99d5c1ebf7b55fa5": [
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 5f2136e8c6..b957f77cf8 100644
+index a70c325575..371af72a7f 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -3709,6 +3709,7 @@
+@@ -3707,6 +3707,8 @@
    "c5411f9b4e5753a8": "Rechercher des projets...",
    "a39800db88f2d5c6": ["Paramètres du projet ", ["project"]],
    "67869bdb794465ef": "Résultats de la recherche de fils",
 +  "9b1c50f3ba11a34a": "Parent chat",
++  "24041ed6ee317920": ["Subchats of ", ["title"]],
    "234faf7d865dd9e7": "Impossible de rechercher dans les messages des fils",
    "783b07af89f80cc1": "Aucun fil trouvé",
    "ca631f58b4dc43da": "Aucun fil actif dans ces projets",
-@@ -5124,6 +5125,7 @@
+@@ -5122,6 +5124,7 @@
    "42f634397f3960aa": "Afficher dans les détails du fil",
    "e3738ef0423ddfe7": "Rétablir la valeur par défaut",
    "6db1a671fe0d556c": "Charge de la machine",
@@ -5595,7 +5584,7 @@ index 5f2136e8c6..b957f77cf8 100644
    "a249c54a2e2de3b4": "Processeur",
    "15166c1be00d83be": "Indisponible",
    "9086c514bf648d6b": [["count", "plural", { "one": [["count"], " processeur"], "other": [["count"], " processeurs"] }]],
-@@ -6718,6 +6720,24 @@
+@@ -6699,6 +6702,24 @@
    "1d1268c1a332a292": "Dissocier de ce fil",
    "882a7614e3caa566": "Associer à ce fil",
    "bdb2f1444e74c895": "Associer le ticket à un fil",
@@ -5620,16 +5609,16 @@ index 5f2136e8c6..b957f77cf8 100644
    "0b5fd614f5e2d41c": "Ouvert",
    "aafd11c2573b140b": "Fermé",
    "80934a4c6acdae70": "Tous",
-@@ -9127,6 +9147,8 @@
-   "f3bab99c3035d8e4": "Les agents signalent aussi spontanément les problèmes qu'ils rencontrent dans T3 Code, comme un outil T3 qui échoue.",
-   "9d32746c0e493ffb": "Bêta",
-   "305873990baf4738": "Regroupe les fils de la barre latérale dans des dossiers de projet. Les fils épinglés restent en haut, les fils reportés et clos restent sous les dossiers.",
+@@ -8131,6 +8152,8 @@
+   "d13f97c11d2f322b": "Tout réinitialiser",
+   "cc310b2ec0179edf": "Configurer l’activité en arrière-plan",
+   "27f6fc207e47123e": ["Organise les fils en dossiers de projet, comme dans ", ["claudeCode"], " et ", ["codex"], "."],
 +  "c35f7029987b0523": "Hide folders with no visible threads. Projects stay available when you start a new thread.",
 +  "81389b04af151dc1": "Hide empty projects",
-   "36cb362e5532a52c": "Désactiver la barre latérale classique",
-   "2538540e3b2f58ed": "Activer la barre latérale classique",
-   "ccc1e5c173b087a2": "Barre latérale classique (regrouper par projet)",
-@@ -9396,14 +9418,16 @@
+   "71747b820a61654d": "Affiche les fils sur deux lignes : le titre en haut, les détails d'Apparence dessous.",
+   "f9808ed6776e5b04": "Préfixe fixe",
+   "902116e86a4329e5": "Préfixe sémantique",
+@@ -9306,14 +9329,16 @@
    "b4325276a4aec612": "Rechercher des fichiers image…",
    "9818db0d6372ba41": "Type d’icône",
    "f81f2c8c3965f135": "Couleur de l’icône",
@@ -5647,23 +5636,15 @@ index 5f2136e8c6..b957f77cf8 100644
    "094ddd39c2536c8d": "Monogramme",
    "b0cbc9acb4698e63": "Couleur",
    "91547f3c1c36c209": "Aucune icône trouvée.",
-@@ -11891,7 +11915,6 @@
+@@ -11633,7 +11658,6 @@
    "5d79960ab601b701": "Choisir un raccourci",
    "2fbd421139ce3c29": "Revenir en arrière",
    "c4828c33d09ed09c": "Avancer",
 -  "18600b36873c0a35": "Accueil T3 Code",
-   "5afc832c2b411877": "Wrapped 2026",
    "aba2fe3ecdb4e1ed": [["count", "plural", { "one": [["count"], " pièce jointe"], "other": [["count"], " pièces jointes"] }]],
    "edb38fdc9f7c97fa": "Brouillon non envoyé",
-@@ -11972,6 +11995,7 @@
-   "aa39617918698ec0": [["count", "plural", { "one": [["count"], " ticket lié"], "other": [["count"], " tickets liés"] }]],
-   "5d951bbad16901a1": "Épinglés",
-   "c44f94c59e5d5430": [["count", "plural", { "one": [0, " sous-agent en cours"], "other": [0, " sous-agents en cours"] }]],
-+  "24041ed6ee317920": ["Subchats of ", ["title"]],
-   "2e39e8c8279662d7": "Réveiller le fil maintenant",
-   "a8f30f631e2b010e": "En attente de synchronisation avec son environnement",
-   "374dac09151d4578": "En attente",
-@@ -11987,8 +12011,6 @@
+   "90a349d827d1dcf5": "Abandonner le brouillon",
+@@ -11728,8 +11752,6 @@
    "b0b811c800c8af57": "Désépingler le fil",
    "4851fe12e61ec84b": "Ignorer la notification Réveillé",
    "4fca00950ff1db87": "Régénération du titre",
@@ -5672,7 +5653,7 @@ index 5f2136e8c6..b957f77cf8 100644
    "a50ebf873ed7e8af": [["count", "plural", { "=1": "Clos,", "other": [["count"], " clos,"] }]],
    "dd9debf2966578d0": [["count", "plural", { "=1": "Reporté,", "other": [["count"], " reportés,"] }]],
    "926bd643c8c1d1a2": [["count", "plural", { "=1": "Désépinglé,", "other": [["count"], " désépinglés,"] }]],
-@@ -12997,7 +13019,7 @@
+@@ -12608,7 +12630,7 @@
    "a20c235845dc6f7e": "Idées et statut",
    "f98a3eced4876b0c": "Loisirs et vie",
    "99787fcc8906b220": "Emoji",
@@ -5682,18 +5663,19 @@ index 5f2136e8c6..b957f77cf8 100644
    "e7c9da1231bedb7a": [["count", "plural", { "one": ["Tentative de rédaction de ", ["count"], " rapport de retour T3"], "other": ["Tentative de rédaction de ", ["count"], " rapports de retour T3"] }]],
    "99d5c1ebf7b55fa5": [["status", "select", { "completed": "Retour T3 rédigé", "declined": "Refus de rédiger un retour T3", "failed": "Impossible de rédiger un retour T3", "inProgress": "Rédaction d’un retour T3", "other": "Rédaction d’un retour T3", "stopped": "Arrêt de la rédaction d’un retour T3" }]],
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 47ddfa97c5..a06b45af82 100644
+index 7fae090262..a8780640c8 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -3793,6 +3793,7 @@
+@@ -3791,6 +3791,8 @@
    "c5411f9b4e5753a8": "プロジェクトを検索...",
    "a39800db88f2d5c6": [["project"], " のプロジェクト設定"],
    "67869bdb794465ef": "スレッドの検索結果",
 +  "9b1c50f3ba11a34a": "Parent chat",
++  "24041ed6ee317920": ["Subchats of ", ["title"]],
    "234faf7d865dd9e7": "スレッドのメッセージを検索できませんでした",
    "783b07af89f80cc1": "スレッドが見つかりません",
    "ca631f58b4dc43da": "これらのプロジェクトにアクティブなスレッドはありません",
-@@ -5167,6 +5168,7 @@
+@@ -5165,6 +5167,7 @@
    "42f634397f3960aa": "スレッドの詳細に表示",
    "e3738ef0423ddfe7": "デフォルトにリセット",
    "6db1a671fe0d556c": "マシンの負荷",
@@ -5701,7 +5683,7 @@ index 47ddfa97c5..a06b45af82 100644
    "a249c54a2e2de3b4": "CPU",
    "15166c1be00d83be": "利用不可",
    "9086c514bf648d6b": [["count"], " 個の CPU"],
-@@ -6747,6 +6749,24 @@
+@@ -6728,6 +6731,24 @@
    "1d1268c1a332a292": "このスレッドとのリンクを解除",
    "882a7614e3caa566": "このスレッドにリンク",
    "bdb2f1444e74c895": "Issue をスレッドにリンク",
@@ -5726,16 +5708,16 @@ index 47ddfa97c5..a06b45af82 100644
    "0b5fd614f5e2d41c": "オープン",
    "aafd11c2573b140b": "クローズ",
    "80934a4c6acdae70": "すべて",
-@@ -9154,6 +9174,8 @@
-   "f3bab99c3035d8e4": "エージェントが自ら遭遇した T3 Code の問題も報告します。たとえば、T3 ツールの失敗などです。",
-   "9d32746c0e493ffb": "ベータ",
-   "305873990baf4738": "サイドバーのスレッドをプロジェクトフォルダーにまとめます。ピン留めしたスレッドは上部に残り、スヌーズ中と対応済みはフォルダーの下に表示されます。",
+@@ -8158,6 +8179,8 @@
+   "d13f97c11d2f322b": "すべてリセット",
+   "cc310b2ec0179edf": "バックグラウンドアクティビティを構成",
+   "27f6fc207e47123e": [["claudeCode"], " や ", ["codex"], " のように、スレッドをプロジェクトフォルダーに整理します。"],
 +  "c35f7029987b0523": "Hide folders with no visible threads. Projects stay available when you start a new thread.",
 +  "81389b04af151dc1": "Hide empty projects",
-   "36cb362e5532a52c": "シンプルなサイドバーをオフにする",
-   "2538540e3b2f58ed": "シンプルなサイドバーをオンにする",
-   "ccc1e5c173b087a2": "シンプルなサイドバー(プロジェクトでグループ化)",
-@@ -9423,14 +9445,16 @@
+   "71747b820a61654d": "フォルダー内のスレッドを2行表示にします（上段にタイトル、下段に外観の詳細）。",
+   "f9808ed6776e5b04": "固定のプレフィックス",
+   "902116e86a4329e5": "意味に基づくプレフィックス",
+@@ -9333,14 +9356,16 @@
    "b4325276a4aec612": "画像ファイルを検索…",
    "9818db0d6372ba41": "アイコンの種類",
    "f81f2c8c3965f135": "アイコンの色",
@@ -5753,23 +5735,15 @@ index 47ddfa97c5..a06b45af82 100644
    "094ddd39c2536c8d": "モノグラム",
    "b0cbc9acb4698e63": "色",
    "91547f3c1c36c209": "アイコンが見つかりません。",
-@@ -11908,7 +11932,6 @@
+@@ -11650,7 +11675,6 @@
    "5d79960ab601b701": "ショートカットを選択",
    "2fbd421139ce3c29": "戻る",
    "c4828c33d09ed09c": "進む",
 -  "18600b36873c0a35": "T3 Code ホーム",
-   "5afc832c2b411877": "Wrapped 2026",
    "aba2fe3ecdb4e1ed": [["count", "plural", { "other": [["count"], " 個の添付ファイル"] }]],
    "edb38fdc9f7c97fa": "未送信の下書き",
-@@ -11989,6 +12012,7 @@
-   "aa39617918698ec0": [["count", "plural", { "other": [["count"], " 件のリンクされた課題"] }]],
-   "5d951bbad16901a1": "ピン留め済み",
-   "c44f94c59e5d5430": [["count", "plural", { "other": [0, " 個のサブエージェントが実行中"] }]],
-+  "24041ed6ee317920": ["Subchats of ", ["title"]],
-   "2e39e8c8279662d7": "スレッドを今すぐ再開",
-   "a8f30f631e2b010e": "環境との同期を待っています",
-   "374dac09151d4578": "保留中",
-@@ -12004,8 +12028,6 @@
+   "90a349d827d1dcf5": "下書きを破棄",
+@@ -11745,8 +11769,6 @@
    "b0b811c800c8af57": "スレッドのピン留めを解除",
    "4851fe12e61ec84b": "再開の通知を閉じる",
    "4fca00950ff1db87": "タイトルを再生成しています",
@@ -5778,7 +5752,7 @@ index 47ddfa97c5..a06b45af82 100644
    "a50ebf873ed7e8af": [["count", "plural", { "=1": "対応済み、", "other": ["対応済み ", ["count"], " 件、"] }]],
    "dd9debf2966578d0": [["count", "plural", { "=1": "スヌーズ中、", "other": ["スヌーズ中 ", ["count"], " 件、"] }]],
    "926bd643c8c1d1a2": [["count", "plural", { "=1": "ピン留めを解除、", "other": ["ピン留めを解除 ", ["count"], " 件、"] }]],
-@@ -13014,7 +13036,7 @@
+@@ -12625,7 +12647,7 @@
    "a20c235845dc6f7e": "アイデアとステータス",
    "f98a3eced4876b0c": "趣味と生活",
    "99787fcc8906b220": "絵文字",
@@ -5788,18 +5762,19 @@ index 47ddfa97c5..a06b45af82 100644
    "e7c9da1231bedb7a": [["count", "plural", { "other": [["count"], " 件の T3 フィードバックの作成を試みました"] }]],
    "99d5c1ebf7b55fa5": [
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 99f7094580..d643e32d84 100644
+index 340691569b..aad806e168 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -3031,6 +3031,7 @@
+@@ -3035,6 +3035,8 @@
    "c5411f9b4e5753a8": "프로젝트 검색...",
    "a39800db88f2d5c6": [["project"], " 프로젝트 설정"],
    "67869bdb794465ef": "스레드 검색 결과",
 +  "9b1c50f3ba11a34a": "Parent chat",
++  "24041ed6ee317920": ["Subchats of ", ["title"]],
    "234faf7d865dd9e7": "스레드 메시지를 검색할 수 없습니다",
    "783b07af89f80cc1": "스레드를 찾을 수 없음",
    "ca631f58b4dc43da": "이 프로젝트들에 활성 스레드가 없습니다",
-@@ -4405,6 +4406,7 @@
+@@ -4409,6 +4411,7 @@
    "42f634397f3960aa": "스레드 세부 정보에 표시",
    "e3738ef0423ddfe7": "기본값으로 재설정",
    "6db1a671fe0d556c": "머신 부하",
@@ -5807,7 +5782,7 @@ index 99f7094580..d643e32d84 100644
    "a249c54a2e2de3b4": "CPU",
    "15166c1be00d83be": "사용할 수 없음",
    "9086c514bf648d6b": ["CPU ", ["count"], "개"],
-@@ -5968,6 +5970,24 @@
+@@ -5955,6 +5958,24 @@
    "1d1268c1a332a292": "이 스레드와 연결 해제",
    "882a7614e3caa566": "이 스레드에 연결",
    "bdb2f1444e74c895": "이슈를 스레드에 연결",
@@ -5832,16 +5807,16 @@ index 99f7094580..d643e32d84 100644
    "0b5fd614f5e2d41c": "열림",
    "aafd11c2573b140b": "닫힘",
    "80934a4c6acdae70": "전체",
-@@ -8318,6 +8338,8 @@
-   "f3bab99c3035d8e4": "에이전트가 직접 겪은 T3 Code 문제도 보고합니다. 예를 들어 T3 도구가 실패한 경우입니다.",
-   "9d32746c0e493ffb": "베타",
-   "305873990baf4738": "사이드바 스레드를 프로젝트 폴더로 묶습니다. 고정된 스레드는 맨 위에, 다시 알림과 정리됨은 폴더 아래에 유지됩니다.",
+@@ -7328,6 +7349,8 @@
+   "d13f97c11d2f322b": "모두 재설정",
+   "cc310b2ec0179edf": "백그라운드 활동 구성",
+   "27f6fc207e47123e": [["claudeCode"], " 및 ", ["codex"], "와 비슷하게 스레드를 프로젝트 폴더로 정리합니다."],
 +  "c35f7029987b0523": "Hide folders with no visible threads. Projects stay available when you start a new thread.",
 +  "81389b04af151dc1": "Hide empty projects",
-   "36cb362e5532a52c": "단순 사이드바 끄기",
-   "2538540e3b2f58ed": "단순 사이드바 켜기",
-   "ccc1e5c173b087a2": "단순 사이드바(프로젝트별 그룹화)",
-@@ -8587,14 +8609,16 @@
+   "71747b820a61654d": "폴더 스레드를 두 줄로 표시합니다. 위에는 제목, 아래에는 모양 세부 정보가 표시됩니다.",
+   "f9808ed6776e5b04": "고정 접두사",
+   "902116e86a4329e5": "의미 기반 접두사",
+@@ -8503,14 +8526,16 @@
    "b4325276a4aec612": "이미지 파일 검색…",
    "9818db0d6372ba41": "아이콘 유형",
    "f81f2c8c3965f135": "아이콘 색상",
@@ -5859,23 +5834,15 @@ index 99f7094580..d643e32d84 100644
    "094ddd39c2536c8d": "모노그램",
    "b0cbc9acb4698e63": "색상",
    "91547f3c1c36c209": "아이콘이 없습니다.",
-@@ -11072,7 +11096,6 @@
+@@ -10820,7 +10845,6 @@
    "5d79960ab601b701": "단축키 선택",
    "2fbd421139ce3c29": "뒤로",
    "c4828c33d09ed09c": "앞으로",
 -  "18600b36873c0a35": "T3 Code 홈",
-   "5afc832c2b411877": "Wrapped 2026",
    "aba2fe3ecdb4e1ed": [["count", "plural", { "other": ["첨부 파일 ", ["count"], "개"] }]],
    "edb38fdc9f7c97fa": "보내지 않은 초안",
-@@ -11153,6 +11176,7 @@
-   "aa39617918698ec0": [["count", "plural", { "other": ["연결된 이슈 ", ["count"], "개"] }]],
-   "5d951bbad16901a1": "고정됨",
-   "c44f94c59e5d5430": [["count", "plural", { "other": ["하위 에이전트 ", 0, "개 실행 중"] }]],
-+  "24041ed6ee317920": ["Subchats of ", ["title"]],
-   "2e39e8c8279662d7": "지금 스레드 깨우기",
-   "a8f30f631e2b010e": "환경과의 동기화를 기다리는 중",
-   "374dac09151d4578": "대기 중",
-@@ -11168,8 +11192,6 @@
+   "90a349d827d1dcf5": "초안 삭제",
+@@ -10915,8 +10939,6 @@
    "b0b811c800c8af57": "스레드 고정 해제",
    "4851fe12e61ec84b": "깨어남 알림 닫기",
    "4fca00950ff1db87": "제목 다시 생성 중",
@@ -5884,7 +5851,7 @@ index 99f7094580..d643e32d84 100644
    "a50ebf873ed7e8af": [["count", "plural", { "=1": "정리됨,", "other": [["count"], "개 정리됨,"] }]],
    "dd9debf2966578d0": [["count", "plural", { "=1": "다시 알림 설정됨,", "other": [["count"], "개 다시 알림 설정됨,"] }]],
    "926bd643c8c1d1a2": [["count", "plural", { "=1": "고정 해제됨,", "other": [["count"], "개 고정 해제됨,"] }]],
-@@ -12178,7 +12200,7 @@
+@@ -11795,7 +11817,7 @@
    "a20c235845dc6f7e": "아이디어와 상태",
    "f98a3eced4876b0c": "취미와 생활",
    "99787fcc8906b220": "이모지",
@@ -5894,18 +5861,19 @@ index 99f7094580..d643e32d84 100644
    "e7c9da1231bedb7a": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건 작성 시도"] }]],
    "99d5c1ebf7b55fa5": [["status", "select", { "completed": "T3 피드백 작성 완료", "declined": "T3 피드백 작성 거부됨", "failed": "T3 피드백 작성 실패", "inProgress": "T3 피드백 작성 중", "other": "T3 피드백 작성 중", "stopped": "T3 피드백 작성 중지됨" }]],
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 80931a668a..8e744546e5 100644
+index 7831688af9..918e431106 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -4166,6 +4166,7 @@
+@@ -4158,6 +4158,8 @@
    "c5411f9b4e5753a8": "Szukaj projektów...",
    "a39800db88f2d5c6": ["Ustawienia projektu dla ", ["project"]],
    "67869bdb794465ef": "Wyniki wyszukiwania wątków",
 +  "9b1c50f3ba11a34a": "Parent chat",
++  "24041ed6ee317920": ["Subchats of ", ["title"]],
    "234faf7d865dd9e7": "Nie udało się przeszukać wiadomości wątków",
    "783b07af89f80cc1": "Nie znaleziono wątków",
    "ca631f58b4dc43da": "Brak aktywnych wątków w tych projektach",
-@@ -5602,6 +5603,7 @@
+@@ -5638,6 +5640,7 @@
    "42f634397f3960aa": "Pokaż w szczegółach wątku",
    "e3738ef0423ddfe7": "Przywróć domyślne",
    "6db1a671fe0d556c": "Obciążenie maszyny",
@@ -5913,7 +5881,7 @@ index 80931a668a..8e744546e5 100644
    "a249c54a2e2de3b4": "CPU",
    "15166c1be00d83be": "Niedostępne",
    "9086c514bf648d6b": [["count", "plural", { "few": [["count"], " procesory"], "many": [["count"], " procesorów"], "one": [["count"], " procesor"], "other": [["count"], " procesora"] }]],
-@@ -7228,6 +7230,24 @@
+@@ -7247,6 +7250,24 @@
    "1d1268c1a332a292": "Odlinkuj od tego wątku",
    "882a7614e3caa566": "Podlinkuj do tego wątku",
    "bdb2f1444e74c895": "Podlinkuj zgłoszenie do wątku",
@@ -5938,16 +5906,16 @@ index 80931a668a..8e744546e5 100644
    "0b5fd614f5e2d41c": "Otwarte",
    "aafd11c2573b140b": "Zamknięte",
    "80934a4c6acdae70": "Wszystkie",
-@@ -9731,6 +9751,8 @@
-   "f3bab99c3035d8e4": "Agenci zgłaszają też samodzielnie napotkane problemy z T3 Code, na przykład narzędzie T3, które zawiodło.",
-   "9d32746c0e493ffb": "Beta",
-   "305873990baf4738": "Grupuj wątki panelu bocznego w foldery projektów. Przypięte wątki zostają na górze, a Uśpione i Dokończone pod folderami.",
+@@ -8743,6 +8764,8 @@
+   "d13f97c11d2f322b": "Przywróć wszystko",
+   "cc310b2ec0179edf": "Skonfiguruj aktywność w tle",
+   "27f6fc207e47123e": ["Porządkuj wątki w folderach projektów, podobnie jak w ", ["claudeCode"], " i ", ["codex"], "."],
 +  "c35f7029987b0523": "Hide folders with no visible threads. Projects stay available when you start a new thread.",
 +  "81389b04af151dc1": "Hide empty projects",
-   "36cb362e5532a52c": "Wyłącz nieciekawy panel boczny",
-   "2538540e3b2f58ed": "Włącz nieciekawy panel boczny",
-   "ccc1e5c173b087a2": "Nieciekawy panel boczny (grupowanie po projekcie)",
-@@ -10006,14 +10028,16 @@
+   "71747b820a61654d": "Wyświetlaj wątki w dwóch wierszach: tytuł na górze, szczegóły z Wyglądu pod spodem.",
+   "f9808ed6776e5b04": "Prefiks statyczny",
+   "902116e86a4329e5": "Prefiks semantyczny",
+@@ -9948,14 +9971,16 @@
    "b4325276a4aec612": "Szukaj plików obrazów…",
    "9818db0d6372ba41": "Rodzaj ikony",
    "f81f2c8c3965f135": "Kolor ikony",
@@ -5965,23 +5933,15 @@ index 80931a668a..8e744546e5 100644
    "094ddd39c2536c8d": "Monogram",
    "b0cbc9acb4698e63": "Kolor",
    "91547f3c1c36c209": "Nie znaleziono ikon.",
-@@ -12522,7 +12546,6 @@
+@@ -12296,7 +12321,6 @@
    "5d79960ab601b701": "Wybierz skrót",
    "2fbd421139ce3c29": "Wstecz",
    "c4828c33d09ed09c": "Do przodu",
 -  "18600b36873c0a35": "Strona główna T3 Code",
-   "5afc832c2b411877": "Wrapped 2026",
    "aba2fe3ecdb4e1ed": [["count", "plural", { "few": [["count"], " załączniki"], "many": [["count"], " załączników"], "one": [["count"], " załącznik"], "other": [["count"], " załączników"] }]],
    "edb38fdc9f7c97fa": "Niewysłany szkic",
-@@ -12603,6 +12626,7 @@
-   "aa39617918698ec0": [["count", "plural", { "few": [["count"], " powiązane zgłoszenia"], "many": [["count"], " powiązanych zgłoszeń"], "one": [["count"], " powiązane zgłoszenie"], "other": [["count"], " powiązanych zgłoszeń"] }]],
-   "5d951bbad16901a1": "Przypięty",
-   "c44f94c59e5d5430": [["count", "plural", { "few": [0, " podagenty działają"], "many": [0, " podagentów działa"], "one": [0, " podagent działa"], "other": [0, " podagenta działa"] }]],
-+  "24041ed6ee317920": ["Subchats of ", ["title"]],
-   "2e39e8c8279662d7": "Obudź wątek teraz",
-   "a8f30f631e2b010e": "Oczekiwanie na synchronizację ze swoim środowiskiem",
-   "374dac09151d4578": "Oczekujące",
-@@ -12618,8 +12642,6 @@
+   "90a349d827d1dcf5": "Odrzuć szkic",
+@@ -12391,8 +12415,6 @@
    "b0b811c800c8af57": "Odepnij wątek",
    "4851fe12e61ec84b": "Ukryj powiadomienie o obudzeniu",
    "4fca00950ff1db87": "Ponowne generowanie tytułu",
@@ -5990,7 +5950,7 @@ index 80931a668a..8e744546e5 100644
    "a50ebf873ed7e8af": [["count", "plural", { "=1": "Dokończone,", "few": ["Dokończone ", ["count"], ","], "many": ["Dokończone ", ["count"], ","], "other": ["Dokończone ", ["count"], ","] }]],
    "dd9debf2966578d0": [["count", "plural", { "=1": "Uśpione,", "few": ["Uśpione ", ["count"], ","], "many": ["Uśpione ", ["count"], ","], "other": ["Uśpione ", ["count"], ","] }]],
    "926bd643c8c1d1a2": [["count", "plural", { "=1": "Odpięte,", "few": ["Odpięte ", ["count"], ","], "many": ["Odpięte ", ["count"], ","], "other": ["Odpięte ", ["count"], ","] }]],
-@@ -13702,7 +13724,7 @@
+@@ -13329,7 +13351,7 @@
    "a20c235845dc6f7e": "Pomysły i status",
    "f98a3eced4876b0c": "Rozrywka i życie",
    "99787fcc8906b220": "Emoji",
@@ -6000,18 +5960,19 @@ index 80931a668a..8e744546e5 100644
    "e7c9da1231bedb7a": [["count", "plural", { "one": ["Próbowano napisać ", ["count"], " raport opinii T3"], "few": ["Próbowano napisać ", ["count"], " raporty opinii T3"], "many": ["Próbowano napisać ", ["count"], " raportów opinii T3"], "other": ["Próbowano napisać ", ["count"], " raportu opinii T3"] }]],
    "99d5c1ebf7b55fa5": [["status", "select", { "completed": "Napisano opinię T3", "declined": "Odrzucono pisanie opinii T3", "failed": "Nie udało się napisać opinii T3", "inProgress": "Pisanie opinii T3", "other": "Pisanie opinii T3", "stopped": "Zatrzymano pisanie opinii T3" }]],
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 5e9a7fe2a8..caf7240647 100644
+index 422f64ce4c..60c89b4b1e 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -3647,6 +3647,7 @@
+@@ -3645,6 +3645,8 @@
    "c5411f9b4e5753a8": "Pesquisar projetos...",
    "a39800db88f2d5c6": ["Configurações do projeto ", ["project"]],
    "67869bdb794465ef": "Resultados da pesquisa de threads",
 +  "9b1c50f3ba11a34a": "Parent chat",
++  "24041ed6ee317920": ["Subchats of ", ["title"]],
    "234faf7d865dd9e7": "Não foi possível pesquisar nas mensagens das threads",
    "783b07af89f80cc1": "Nenhuma thread encontrada",
    "ca631f58b4dc43da": "Nenhuma thread ativa nestes projetos",
-@@ -5057,6 +5058,7 @@
+@@ -5055,6 +5057,7 @@
    "42f634397f3960aa": "Mostrar nos detalhes da thread",
    "e3738ef0423ddfe7": "Redefinir para o padrão",
    "6db1a671fe0d556c": "Carga da máquina",
@@ -6019,7 +5980,7 @@ index 5e9a7fe2a8..caf7240647 100644
    "a249c54a2e2de3b4": "CPU",
    "15166c1be00d83be": "Indisponível",
    "9086c514bf648d6b": [["count", "plural", { "one": [["count"], " CPU"], "other": [["count"], " CPUs"] }]],
-@@ -6637,6 +6639,24 @@
+@@ -6618,6 +6621,24 @@
    "1d1268c1a332a292": "Desvincular desta thread",
    "882a7614e3caa566": "Vincular a esta thread",
    "bdb2f1444e74c895": "Vincular a issue a uma thread",
@@ -6044,16 +6005,16 @@ index 5e9a7fe2a8..caf7240647 100644
    "0b5fd614f5e2d41c": "Aberta",
    "aafd11c2573b140b": "Fechada",
    "80934a4c6acdae70": "Todas",
-@@ -9036,6 +9056,8 @@
-   "f3bab99c3035d8e4": "Os agentes também relatam por conta própria os problemas que encontram no T3 Code, como uma ferramenta do T3 que falhou.",
-   "9d32746c0e493ffb": "Beta",
-   "305873990baf4738": "Agrupa as threads da barra lateral em pastas de projeto. As threads fixadas ficam no topo, e Adiadas e Concluídas ficam abaixo das pastas.",
+@@ -8040,6 +8061,8 @@
+   "d13f97c11d2f322b": "Redefinir tudo",
+   "cc310b2ec0179edf": "Configurar a atividade em segundo plano",
+   "27f6fc207e47123e": ["Organize threads em pastas de projeto, de forma semelhante ao ", ["claudeCode"], " e ao ", ["codex"], "."],
 +  "c35f7029987b0523": "Hide folders with no visible threads. Projects stay available when you start a new thread.",
 +  "81389b04af151dc1": "Hide empty projects",
-   "36cb362e5532a52c": "Desativar a barra lateral sem graça",
-   "2538540e3b2f58ed": "Ativar a barra lateral sem graça",
-   "ccc1e5c173b087a2": "Barra lateral sem graça (agrupar por projeto)",
-@@ -9305,14 +9327,16 @@
+   "71747b820a61654d": "Mostre threads de pasta em duas linhas: título em cima, detalhes de Aparência embaixo.",
+   "f9808ed6776e5b04": "Prefixo fixo",
+   "902116e86a4329e5": "Prefixo semântico",
+@@ -9215,14 +9238,16 @@
    "b4325276a4aec612": "Pesquisar arquivos de imagem…",
    "9818db0d6372ba41": "Tipo de ícone",
    "f81f2c8c3965f135": "Cor do ícone",
@@ -6071,23 +6032,15 @@ index 5e9a7fe2a8..caf7240647 100644
    "094ddd39c2536c8d": "Monograma",
    "b0cbc9acb4698e63": "Cor",
    "91547f3c1c36c209": "Nenhum ícone encontrado.",
-@@ -11790,7 +11814,6 @@
+@@ -11532,7 +11557,6 @@
    "5d79960ab601b701": "Escolher atalho",
    "2fbd421139ce3c29": "Voltar",
    "c4828c33d09ed09c": "Avançar",
 -  "18600b36873c0a35": "Início do T3 Code",
-   "5afc832c2b411877": "Wrapped 2026",
    "aba2fe3ecdb4e1ed": [["count", "plural", { "one": [["count"], " anexo"], "other": [["count"], " anexos"] }]],
    "edb38fdc9f7c97fa": "Rascunho não enviado",
-@@ -11871,6 +11894,7 @@
-   "aa39617918698ec0": [["count", "plural", { "one": [["count"], " issue vinculada"], "other": [["count"], " issues vinculadas"] }]],
-   "5d951bbad16901a1": "Fixadas",
-   "c44f94c59e5d5430": [["count", "plural", { "one": [0, " subagente em execução"], "other": [0, " subagentes em execução"] }]],
-+  "24041ed6ee317920": ["Subchats of ", ["title"]],
-   "2e39e8c8279662d7": "Despertar thread agora",
-   "a8f30f631e2b010e": "Aguardando sincronização com o ambiente",
-   "374dac09151d4578": "Pendente",
-@@ -11886,8 +11910,6 @@
+   "90a349d827d1dcf5": "Descartar rascunho",
+@@ -11627,8 +11651,6 @@
    "b0b811c800c8af57": "Desafixar thread",
    "4851fe12e61ec84b": "Dispensar notificação de despertar",
    "4fca00950ff1db87": "Regenerando título",
@@ -6096,7 +6049,7 @@ index 5e9a7fe2a8..caf7240647 100644
    "a50ebf873ed7e8af": [["count", "plural", { "=1": "Concluída,", "other": [["count"], " concluídas,"] }]],
    "dd9debf2966578d0": [["count", "plural", { "=1": "Adiada,", "other": [["count"], " adiadas,"] }]],
    "926bd643c8c1d1a2": [["count", "plural", { "=1": "Desafixada,", "other": [["count"], " desafixadas,"] }]],
-@@ -12896,7 +12918,7 @@
+@@ -12507,7 +12529,7 @@
    "a20c235845dc6f7e": "Ideias e status",
    "f98a3eced4876b0c": "Lazer e vida",
    "99787fcc8906b220": "Emoji",
@@ -6106,18 +6059,19 @@ index 5e9a7fe2a8..caf7240647 100644
    "e7c9da1231bedb7a": [["count", "plural", { "one": ["Tentou escrever ", ["count"], " relatório de feedback do T3"], "other": ["Tentou escrever ", ["count"], " relatórios de feedback do T3"] }]],
    "99d5c1ebf7b55fa5": [["status", "select", { "completed": "Escreveu feedback do T3", "declined": "Recusou-se a escrever feedback do T3", "failed": "Falha ao escrever feedback do T3", "inProgress": "Escrevendo feedback do T3", "other": "Escrevendo feedback do T3", "stopped": "Parou de escrever feedback do T3" }]],
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index ead24dd3e0..f460c3cf20 100644
+index b2547fe631..a62798b29c 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -3994,6 +3994,7 @@
+@@ -3992,6 +3992,8 @@
    "c5411f9b4e5753a8": "Поиск проектов...",
    "a39800db88f2d5c6": ["Настройки проекта ", ["project"]],
    "67869bdb794465ef": "Результаты поиска тредов",
 +  "9b1c50f3ba11a34a": "Parent chat",
++  "24041ed6ee317920": ["Subchats of ", ["title"]],
    "234faf7d865dd9e7": "Не удалось выполнить поиск по сообщениям тредов",
    "783b07af89f80cc1": "Треды не найдены",
    "ca631f58b4dc43da": "В этих проектах нет активных тредов",
-@@ -5490,6 +5491,7 @@
+@@ -5488,6 +5490,7 @@
    "42f634397f3960aa": "Показывать в сведениях о треде",
    "e3738ef0423ddfe7": "Сбросить по умолчанию",
    "6db1a671fe0d556c": "Нагрузка на машину",
@@ -6125,7 +6079,7 @@ index ead24dd3e0..f460c3cf20 100644
    "a249c54a2e2de3b4": "Процессор",
    "15166c1be00d83be": "Недоступно",
    "9086c514bf648d6b": [["count", "plural", { "few": [["count"], " процессора"], "many": [["count"], " процессоров"], "one": [["count"], " процессор"], "other": [["count"], " процессора"] }]],
-@@ -7118,6 +7120,24 @@
+@@ -7099,6 +7102,24 @@
    "1d1268c1a332a292": "Отвязать от этого треда",
    "882a7614e3caa566": "Привязать к этому треду",
    "bdb2f1444e74c895": "Привязать issue к треду",
@@ -6150,16 +6104,16 @@ index ead24dd3e0..f460c3cf20 100644
    "0b5fd614f5e2d41c": "Открыт",
    "aafd11c2573b140b": "Закрыт",
    "80934a4c6acdae70": "Все",
-@@ -9653,6 +9673,8 @@
-   "f3bab99c3035d8e4": "Агенты также сообщают о проблемах T3 Code, с которыми сталкиваются самостоятельно, например о сбое инструмента T3.",
-   "9d32746c0e493ffb": "Бета",
-   "305873990baf4738": "Группирует треды боковой панели по папкам проектов. Закреплённые треды остаются наверху, а отложенные и разобранные — под папками.",
+@@ -8624,6 +8645,8 @@
+   "d13f97c11d2f322b": "Сбросить всё",
+   "cc310b2ec0179edf": "Настроить фоновую активность",
+   "27f6fc207e47123e": ["Организует треды в папки проектов, как в ", ["claudeCode"], " и ", ["codex"], "."],
 +  "c35f7029987b0523": "Hide folders with no visible threads. Projects stay available when you start a new thread.",
 +  "81389b04af151dc1": "Hide empty projects",
-   "36cb362e5532a52c": "Отключить простую боковую панель",
-   "2538540e3b2f58ed": "Включить простую боковую панель",
-   "ccc1e5c173b087a2": "Простая боковая панель (группировка по проектам)",
-@@ -9934,14 +9956,16 @@
+   "71747b820a61654d": "Показывает треды папок в две строки: заголовок сверху, детали из «Оформления» снизу.",
+   "f9808ed6776e5b04": "Статический префикс",
+   "902116e86a4329e5": "Смысловой префикс",
+@@ -9844,14 +9867,16 @@
    "b4325276a4aec612": "Поиск изображений…",
    "9818db0d6372ba41": "Тип значка",
    "f81f2c8c3965f135": "Цвет значка",
@@ -6177,23 +6131,15 @@ index ead24dd3e0..f460c3cf20 100644
    "094ddd39c2536c8d": "Монограмма",
    "b0cbc9acb4698e63": "Цвет",
    "91547f3c1c36c209": "Значки не найдены.",
-@@ -12480,7 +12504,6 @@
+@@ -12222,7 +12247,6 @@
    "5d79960ab601b701": "Выбрать сочетание",
    "2fbd421139ce3c29": "Назад",
    "c4828c33d09ed09c": "Вперёд",
 -  "18600b36873c0a35": "Главная T3 Code",
-   "5afc832c2b411877": "Wrapped 2026",
    "aba2fe3ecdb4e1ed": [["count", "plural", { "few": [["count"], " вложения"], "many": [["count"], " вложений"], "one": [["count"], " вложение"], "other": [["count"], " вложения"] }]],
    "edb38fdc9f7c97fa": "Неотправленный черновик",
-@@ -12561,6 +12584,7 @@
-   "aa39617918698ec0": [["count", "plural", { "few": [["count"], " связанные задачи"], "many": [["count"], " связанных задач"], "one": [["count"], " связанная задача"], "other": [["count"], " связанной задачи"] }]],
-   "5d951bbad16901a1": "Закреплённые",
-   "c44f94c59e5d5430": [["count", "plural", { "few": ["Работают ", 0, " субагента"], "many": ["Работают ", 0, " субагентов"], "one": ["Работает ", 0, " субагент"], "other": ["Работает ", 0, " субагента"] }]],
-+  "24041ed6ee317920": ["Subchats of ", ["title"]],
-   "2e39e8c8279662d7": "Разбудить тред сейчас",
-   "a8f30f631e2b010e": "Ожидает синхронизации со своей средой",
-   "374dac09151d4578": "Ожидает",
-@@ -12576,8 +12600,6 @@
+   "90a349d827d1dcf5": "Удалить черновик",
+@@ -12317,8 +12341,6 @@
    "b0b811c800c8af57": "Открепить тред",
    "4851fe12e61ec84b": "Скрыть уведомление о пробуждении",
    "4fca00950ff1db87": "Обновление заголовка",
@@ -6202,7 +6148,7 @@ index ead24dd3e0..f460c3cf20 100644
    "a50ebf873ed7e8af": [["count", "plural", { "=1": "Разобран,", "few": ["Разобрано: ", ["count"], ","], "many": ["Разобрано: ", ["count"], ","], "one": ["Разобрано: ", ["count"], ","], "other": ["Разобрано: ", ["count"], ","] }]],
    "dd9debf2966578d0": [["count", "plural", { "=1": "Отложен,", "few": ["Отложено: ", ["count"], ","], "many": ["Отложено: ", ["count"], ","], "one": ["Отложено: ", ["count"], ","], "other": ["Отложено: ", ["count"], ","] }]],
    "926bd643c8c1d1a2": [["count", "plural", { "=1": "Откреплён,", "few": ["Откреплено: ", ["count"], ","], "many": ["Откреплено: ", ["count"], ","], "one": ["Откреплено: ", ["count"], ","], "other": ["Откреплено: ", ["count"], ","] }]],
-@@ -13663,7 +13685,7 @@
+@@ -13258,7 +13280,7 @@
    "a20c235845dc6f7e": "Идеи и статус",
    "f98a3eced4876b0c": "Досуг и жизнь",
    "99787fcc8906b220": "Эмодзи",
@@ -6212,18 +6158,19 @@ index ead24dd3e0..f460c3cf20 100644
    "e7c9da1231bedb7a": [["count", "plural", { "one": ["Попытка составить ", ["count"], " отзыв о T3"], "few": ["Попытка составить ", ["count"], " отзыва о T3"], "many": ["Попытка составить ", ["count"], " отзывов о T3"], "other": ["Попытка составить ", ["count"], " отзыва о T3"] }]],
    "99d5c1ebf7b55fa5": [["status", "select", { "completed": "Отзыв о T3 составлен", "declined": "Отклонено: составление отзыва о T3", "failed": "Не удалось составить отзыв о T3", "inProgress": "Составление отзыва о T3", "other": "Составление отзыва о T3", "stopped": "Остановлено: составление отзыва о T3" }]],
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 567a6dec5b..b1517cc5ea 100644
+index 590e84fcca..d5670ed1d9 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -3453,6 +3453,7 @@
+@@ -3457,6 +3457,8 @@
    "c5411f9b4e5753a8": "Sök projekt...",
    "a39800db88f2d5c6": ["Projektinställningar för ", ["project"]],
    "67869bdb794465ef": "Sökresultat för trådar",
 +  "9b1c50f3ba11a34a": "Parent chat",
++  "24041ed6ee317920": ["Subchats of ", ["title"]],
    "234faf7d865dd9e7": "Kunde inte söka i trådmeddelanden",
    "783b07af89f80cc1": "Inga trådar hittades",
    "ca631f58b4dc43da": "Inga aktiva trådar i de här projekten",
-@@ -4851,6 +4852,7 @@
+@@ -4855,6 +4857,7 @@
    "42f634397f3960aa": "Visa i tråddetaljer",
    "e3738ef0423ddfe7": "Återställ till standard",
    "6db1a671fe0d556c": "Datorns belastning",
@@ -6231,7 +6178,7 @@ index 567a6dec5b..b1517cc5ea 100644
    "a249c54a2e2de3b4": "Processor",
    "15166c1be00d83be": "Inte tillgänglig",
    "9086c514bf648d6b": [["count", "plural", { "one": [["count"], " processor"], "other": [["count"], " processorer"] }]],
-@@ -6432,6 +6434,24 @@
+@@ -6419,6 +6422,24 @@
    "1d1268c1a332a292": "Ta bort länken från den här tråden",
    "882a7614e3caa566": "Länka till den här tråden",
    "bdb2f1444e74c895": "Länka ärendet till en tråd",
@@ -6256,16 +6203,16 @@ index 567a6dec5b..b1517cc5ea 100644
    "0b5fd614f5e2d41c": "Öppet",
    "aafd11c2573b140b": "Stängt",
    "80934a4c6acdae70": "Alla",
-@@ -8816,6 +8836,8 @@
-   "f3bab99c3035d8e4": "Agenter rapporterar även problem med T3 Code som de själva stöter på, till exempel ett T3-verktyg som misslyckats.",
-   "9d32746c0e493ffb": "Beta",
-   "305873990baf4738": "Gruppera trådar i sidofältet i projektmappar. Fästa trådar ligger överst, och Snoozade och Klara ligger under mapparna.",
+@@ -7826,6 +7847,8 @@
+   "d13f97c11d2f322b": "Återställ alla",
+   "cc310b2ec0179edf": "Konfigurera bakgrundsaktivitet",
+   "27f6fc207e47123e": ["Ordna trådar i projektmappar, ungefär som i ", ["claudeCode"], " och ", ["codex"], "."],
 +  "c35f7029987b0523": "Hide folders with no visible threads. Projects stay available when you start a new thread.",
 +  "81389b04af151dc1": "Hide empty projects",
-   "36cb362e5532a52c": "Stäng av enkelt sidofält",
-   "2538540e3b2f58ed": "Slå på enkelt sidofält",
-   "ccc1e5c173b087a2": "Enkelt sidofält (gruppera per projekt)",
-@@ -9085,14 +9107,16 @@
+   "71747b820a61654d": "Visa mapptrådar på två rader: titel överst, detaljer från Utseende nedanför.",
+   "f9808ed6776e5b04": "Statiskt prefix",
+   "902116e86a4329e5": "Semantiskt prefix",
+@@ -9001,14 +9024,16 @@
    "b4325276a4aec612": "Sök bildfiler…",
    "9818db0d6372ba41": "Ikontyp",
    "f81f2c8c3965f135": "Ikonfärg",
@@ -6283,23 +6230,15 @@ index 567a6dec5b..b1517cc5ea 100644
    "094ddd39c2536c8d": "Monogram",
    "b0cbc9acb4698e63": "Färg",
    "91547f3c1c36c209": "Inga ikoner hittades.",
-@@ -11572,7 +11596,6 @@
+@@ -11320,7 +11345,6 @@
    "5d79960ab601b701": "Välj kortkommando",
    "2fbd421139ce3c29": "Gå tillbaka",
    "c4828c33d09ed09c": "Gå framåt",
 -  "18600b36873c0a35": "T3 Code start",
-   "5afc832c2b411877": "Wrapped 2026",
    "aba2fe3ecdb4e1ed": [["count", "plural", { "one": [["count"], " bilaga"], "other": [["count"], " bilagor"] }]],
    "edb38fdc9f7c97fa": "Ej skickat utkast",
-@@ -11653,6 +11676,7 @@
-   "aa39617918698ec0": [["count", "plural", { "one": [["count"], " länkat ärende"], "other": [["count"], " länkade ärenden"] }]],
-   "5d951bbad16901a1": "Fäst",
-   "c44f94c59e5d5430": [["count", "plural", { "one": [0, " subagent körs"], "other": [0, " subagenter körs"] }]],
-+  "24041ed6ee317920": ["Subchats of ", ["title"]],
-   "2e39e8c8279662d7": "Väck tråden nu",
-   "a8f30f631e2b010e": "Väntar på synkronisering med sin miljö",
-   "374dac09151d4578": "Väntar",
-@@ -11668,8 +11692,6 @@
+   "90a349d827d1dcf5": "Kasta utkast",
+@@ -11415,8 +11439,6 @@
    "b0b811c800c8af57": "Lossa tråd",
    "4851fe12e61ec84b": "Stäng aviseringen Väckt",
    "4fca00950ff1db87": "Genererar om titeln",
@@ -6308,7 +6247,7 @@ index 567a6dec5b..b1517cc5ea 100644
    "a50ebf873ed7e8af": [["count", "plural", { "=1": "Klar,", "other": ["Klara ", ["count"], ","] }]],
    "dd9debf2966578d0": [["count", "plural", { "=1": "Snoozad,", "other": ["Snoozade ", ["count"], ","] }]],
    "926bd643c8c1d1a2": [["count", "plural", { "=1": "Lossad,", "other": ["Lossade ", ["count"], ","] }]],
-@@ -12678,7 +12700,7 @@
+@@ -12295,7 +12317,7 @@
    "a20c235845dc6f7e": "Idéer och status",
    "f98a3eced4876b0c": "Fritid och liv",
    "99787fcc8906b220": "Emoji",
@@ -6318,18 +6257,19 @@ index 567a6dec5b..b1517cc5ea 100644
    "e7c9da1231bedb7a": [["count", "plural", { "one": ["Försökte skriva ", ["count"], " T3-feedbackrapport"], "other": ["Försökte skriva ", ["count"], " T3-feedbackrapporter"] }]],
    "99d5c1ebf7b55fa5": [["status", "select", { "completed": "Skrev T3-feedback", "declined": "Avböjde att skriva T3-feedback", "failed": "Kunde inte skriva T3-feedback", "inProgress": "Skriver T3-feedback", "other": "Skriver T3-feedback", "stopped": "Slutade skriva T3-feedback" }]],
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 49e2ffd2b3..8b3870bcfc 100644
+index 9c91ae0daa..70196c7fbd 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -2828,6 +2828,7 @@
+@@ -2832,6 +2832,8 @@
    "c5411f9b4e5753a8": "搜索项目…",
    "a39800db88f2d5c6": [["project"], " 的项目设置"],
    "67869bdb794465ef": "会话搜索结果",
 +  "9b1c50f3ba11a34a": "Parent chat",
++  "24041ed6ee317920": ["Subchats of ", ["title"]],
    "234faf7d865dd9e7": "无法搜索会话消息",
    "783b07af89f80cc1": "未找到会话",
    "ca631f58b4dc43da": "这些项目中没有活跃会话",
-@@ -4202,6 +4203,7 @@
+@@ -4206,6 +4208,7 @@
    "42f634397f3960aa": "在会话详情中显示",
    "e3738ef0423ddfe7": "恢复默认值",
    "6db1a671fe0d556c": "机器负载",
@@ -6337,7 +6277,7 @@ index 49e2ffd2b3..8b3870bcfc 100644
    "a249c54a2e2de3b4": "CPU",
    "15166c1be00d83be": "不可用",
    "9086c514bf648d6b": [["count"], " 个 CPU"],
-@@ -5761,6 +5763,24 @@
+@@ -5748,6 +5751,24 @@
    "1d1268c1a332a292": "取消与此会话的关联",
    "882a7614e3caa566": "关联到此会话",
    "bdb2f1444e74c895": "将 issue 关联到会话",
@@ -6362,16 +6302,16 @@ index 49e2ffd2b3..8b3870bcfc 100644
    "0b5fd614f5e2d41c": "开放",
    "aafd11c2573b140b": "已关闭",
    "80934a4c6acdae70": "全部",
-@@ -8115,6 +8135,8 @@
-   "f3bab99c3035d8e4": "智能体还会主动报告自己遇到的 T3 Code 问题，例如 T3 工具运行失败。",
-   "9d32746c0e493ffb": "测试版",
-   "305873990baf4738": "按项目文件夹对侧边栏的会话分组。置顶会话保留在顶部，“稍后处理”和“已搞定”分组显示在文件夹下方。",
+@@ -7125,6 +7146,8 @@
+   "d13f97c11d2f322b": "全部重置",
+   "cc310b2ec0179edf": "配置后台活动",
+   "27f6fc207e47123e": ["将会话整理到项目文件夹中，类似 ", ["claudeCode"], " 和 ", ["codex"], "。"],
 +  "c35f7029987b0523": "Hide folders with no visible threads. Projects stay available when you start a new thread.",
 +  "81389b04af151dc1": "Hide empty projects",
-   "36cb362e5532a52c": "关闭简洁侧边栏",
-   "2538540e3b2f58ed": "开启简洁侧边栏",
-   "ccc1e5c173b087a2": "简洁侧边栏（按项目分组）",
-@@ -8384,14 +8406,16 @@
+   "71747b820a61654d": "用两行显示文件夹中的会话：上方为标题，下方为外观详情。",
+   "f9808ed6776e5b04": "固定前缀",
+   "902116e86a4329e5": "语义前缀",
+@@ -8300,14 +8323,16 @@
    "b4325276a4aec612": "搜索图片文件…",
    "9818db0d6372ba41": "图标类型",
    "f81f2c8c3965f135": "图标颜色",
@@ -6389,23 +6329,15 @@ index 49e2ffd2b3..8b3870bcfc 100644
    "094ddd39c2536c8d": "字母图标",
    "b0cbc9acb4698e63": "颜色",
    "91547f3c1c36c209": "未找到图标。",
-@@ -10856,7 +10880,6 @@
+@@ -10604,7 +10629,6 @@
    "5d79960ab601b701": "选择快捷键",
    "2fbd421139ce3c29": "后退",
    "c4828c33d09ed09c": "前进",
 -  "18600b36873c0a35": "T3 Code 首页",
-   "5afc832c2b411877": "Wrapped 2026",
    "aba2fe3ecdb4e1ed": [["count", "plural", { "other": [["count"], " 个附件"] }]],
    "edb38fdc9f7c97fa": "未发送的草稿",
-@@ -10937,6 +10960,7 @@
-   "aa39617918698ec0": [["count", "plural", { "other": [["count"], " 个关联议题"] }]],
-   "5d951bbad16901a1": "已置顶",
-   "c44f94c59e5d5430": [["count", "plural", { "other": [0, " 个子智能体正在运行"] }]],
-+  "24041ed6ee317920": ["Subchats of ", ["title"]],
-   "2e39e8c8279662d7": "立即唤醒会话",
-   "a8f30f631e2b010e": "正在等待与其环境同步",
-   "374dac09151d4578": "待同步",
-@@ -10952,8 +10976,6 @@
+   "90a349d827d1dcf5": "丢弃草稿",
+@@ -10699,8 +10723,6 @@
    "b0b811c800c8af57": "取消置顶会话",
    "4851fe12e61ec84b": "忽略已唤醒通知",
    "4fca00950ff1db87": "正在重新生成标题",
@@ -6414,7 +6346,7 @@ index 49e2ffd2b3..8b3870bcfc 100644
    "a50ebf873ed7e8af": [["count", "plural", { "=1": "已搞定，", "other": ["已搞定 ", ["count"], " 个，"] }]],
    "dd9debf2966578d0": [["count", "plural", { "=1": "稍后处理，", "other": ["稍后处理 ", ["count"], " 个，"] }]],
    "926bd643c8c1d1a2": [["count", "plural", { "=1": "已取消置顶，", "other": ["已取消置顶 ", ["count"], " 个，"] }]],
-@@ -11965,7 +11987,7 @@
+@@ -11582,7 +11604,7 @@
    "a20c235845dc6f7e": "想法与状态",
    "f98a3eced4876b0c": "娱乐与生活",
    "99787fcc8906b220": "表情",
@@ -6424,10 +6356,10 @@ index 49e2ffd2b3..8b3870bcfc 100644
    "e7c9da1231bedb7a": [["count", "plural", { "other": ["尝试撰写 ", ["count"], " 份 T3 反馈"] }]],
    "99d5c1ebf7b55fa5": [["status", "select", { "completed": "已撰写 T3 反馈", "declined": "已拒绝撰写 T3 反馈", "failed": "撰写 T3 反馈失败", "inProgress": "正在撰写 T3 反馈", "other": "正在撰写 T3 反馈", "stopped": "已停止撰写 T3 反馈" }]],
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 318598b516..8481b0df33 100644
+index 4a10790fb3..33dde1ac98 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
-@@ -3007,3 +3007,66 @@ code {
+@@ -3039,3 +3039,66 @@ code {
  .messages-timeline-scroll:focus-visible {
    outline: none;
  }
@@ -6526,10 +6458,10 @@ index 8a566402e1..0ec0e04f3e 100644
    issue.searchParams.set("version", `${environment.version} (${environment.channel})`);
    issue.searchParams.set("environment", `${environment.surface}, ${environment.platform}`);
 diff --git a/apps/web/src/speech/voiceInputSession.ts b/apps/web/src/speech/voiceInputSession.ts
-index 5421351a9d..c6bc13ffce 100644
+index dc0c1721ae..0c63bb62f5 100644
 --- a/apps/web/src/speech/voiceInputSession.ts
 +++ b/apps/web/src/speech/voiceInputSession.ts
-@@ -438,6 +438,7 @@ export class VoiceInputSession {
+@@ -457,6 +457,7 @@ export class VoiceInputSession {
    private publish(snapshot: VoiceInputSessionSnapshot): void {
      this.snapshot = snapshot;
      for (const listener of this.listeners) listener();
@@ -6537,7 +6469,7 @@ index 5421351a9d..c6bc13ffce 100644
    }
  
    private publishActivity(activity: VoiceInputSessionActivity): void {
-@@ -613,6 +614,23 @@ export function useVoiceOwnerPresented(ownerKey: string | null): boolean {
+@@ -637,6 +638,23 @@ export function useVoiceOwnerPresented(ownerKey: string | null): boolean {
    );
  }
  
@@ -6579,10 +6511,10 @@ index 07bad4c637..7158d06081 100644
    label: "environment-data:orchestration:thread-titles-read",
    tag: ORCHESTRATION_V2_WS_METHODS.getThreadTitles,
 diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
-index 94835a3604..dd5fc83457 100644
+index 45983f5ef1..8c4a1687cd 100644
 --- a/apps/web/vite.config.ts
 +++ b/apps/web/vite.config.ts
-@@ -395,7 +395,7 @@ function bootstrapTitlePlugin(): Plugin {
+@@ -399,7 +399,7 @@ function bootstrapTitlePlugin(): Plugin {
          hostedAppChannel: configuredHostedAppChannel,
          development,
        });
