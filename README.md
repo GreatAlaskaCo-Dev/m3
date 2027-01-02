@@ -4,7 +4,7 @@ An **unofficial** interface for the T3 Code desktop app on Windows. It is essent
 
 M3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. or the author of J3 Code.
 
-![M3 with nested chats in the sidebar and usage meters on the right](screenshot.jpg)
+![M3 with the optional translucent window, over a colorful desktop](screenshots/translucent.jpg)
 
 ## Install
 
@@ -27,6 +27,26 @@ It runs a script from this repository, and a custom interface can control T3 Cod
 - **Usage meters** in the right panel: provider limits, context window, CPU, memory and disk.
 - **M3 Glass**, a dark charcoal glass theme, and **M3 Glass Dark**, a darker one for bright monitors.
 - **A translucent window** (optional, Windows 11 22H2 or later), with a blurred view of your desktop behind the M3 Glass themes.
+
+## Screenshots
+
+These use demo chats.
+
+**Inbox, with CPU, memory and disk meters**
+
+![Inbox view with chats sorted into Needs you, Done and Working](screenshots/inbox.jpg)
+
+**Nested chats**
+
+<img src="screenshots/nested-chats.png" width="350" alt="Chats nested under the chat that started them">
+
+**Projects**
+
+![Projects view with chats in project folders](screenshots/projects.jpg)
+
+**M3 Glass Dark**
+
+![The darker M3 Glass Dark theme](screenshots/glass-dark.jpg)
 
 ## Good to know
 
